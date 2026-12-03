@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infinite Minecraft 3D — Uchish + Real Ob-havo</title>
+<link rel="stylesheet" href="uslub.css">
+</head>
+<body>
+
+<!-- Yuqori chap panel: koordinatalar va holat -->
+<div id="top">
+ 🌍 INFINITE MINECRAFT 3D<br>
+ <span id="coords">X: 0 | Y: 0 | Z: 0</span><br>
+ <span id="status">Dunyo tayyorlanmoqda...</span>
+</div>
+
+<!-- Yuqori o'ng panel: boshqaruv yordami -->
+<div id="help">
+ <b>BOSHQARUV</b><br>
+ W A S D — yurish<br>
+ SPACE — sakrash / suzish<br>
+ SHIFT — tez yurish<br>
+ Sichqoncha — qarash<br>
+ Chap tugma — sindirish<br>
+ O‘ng tugma — qo‘yish<br>
+ 1–9 — blok tanlash<br>
+ <b>B — bloklar menyusi</b><br>
+ <b>E — kemaga minish / tushish</b><br>
+ <b>L — uchish (yuqoriga)</b><br>
+ <b>K — uchish (pastga)</b><br>
+ <b>F — uchish rejimini yoqish/o‘chirish</b><br>
+ ESC — pauza
+</div>
+
+<!-- Pastki chap panel: ob-havo va vaqt -->
+<div id="weather-info">
+ <div id="weather-status">🌤 Ob-havo yuklanmoqda...</div>
+ <div id="cloud-status"></div>
+ <div id="time-status"></div>
+</div>
+
+<!-- Pastki o'ng panel: uchish indikatori -->
+<div id="flight-indicator">🕊 UCHISH REJIMI</div>
+
+<!-- Kosmik kema sahifasiga havola -->
+<a href="kos.html" target="_blank" id="kos-link">🚀 KOSMIK KEMA</a>
+
+<!-- Kema minish ko'rsatmasi (HUD) -->
+<div id="ship-hint"></div>
+
+<!-- Nishon (crosshair) -->
+<div id="crosshair"></div>
+
+<!-- Inventar (hotbar) — JS tomonidan to'ldiriladi -->
+<div id="hotbar"></div>
+
+<!-- Xabar (message) -->
+<div id="message"></div>
+
+<!-- Bloklar menyusi (B tugmasi bilan ochiladi) -->
+<div id="block-menu">
+ <div class="block-menu-panel">
+  <h2>📦 BLOKLAR MENYUSI</h2>
+  <p class="block-menu-hint">
+   Blokni sichqoncha bilan sudrab, pastdagi 1–9 slotga tashlang<br>
+   yoki bosib tanlab, 1–9 raqamini bosing
+  </p>
+  <div id="block-menu-grid"></div>
+  <button id="block-menu-close">YOPISH (B / ESC)</button>
+ </div>
+</div>
+
+<!-- Boshlash ekrani -->
+<div id="start" class="overlay">
+ <div class="panel">
+  <h1>⛏️ MINECRAFT 3D</h1>
+  <p>Cheksiz dunyoga xush kelibsiz!</p>
+  <p>Tog‘lar, dengizlar, daryolar va real ob-havo.</p>
+  <button id="play">O‘YINNI BOSHLASH</button>
+ </div>
+</div>
+
+<!-- Pauza ekrani -->
+<div id="pause" class="overlay">
+ <div class="panel">
+  <h1>⏸ PAUZA</h1>
+  <p>O‘yin to‘xtatildi.</p>
+  <button id="resume">DAVOM ETISH</button>
+  <br><br>
+  <button id="save" style="background:#347da9">O‘YINNI SAQLASH</button>
+  <br><br>
+  <button id="saveFile" style="background:#8b5a2b">📁 FAYLGA SAQLASH</button>
+  <button id="loadFile" style="background:#8b5a2b;margin-left:8px">📂 FAYLDAN YUKLASH</button>
+ </div>
+</div>
+
+<!-- Three.js (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<!-- Modul fayllar — yuklash tartibi muhim! -->
+<script src="sozlamalar.js"></script>
+<script src="shovqin.js"></script>
+<script src="tekstura.js"></script>
+<script src="dunyo.js"></script>
+<script src="hududlar.js"></script>
+<script src="oyinchi.js"></script>
+<script src="obhavo.js"></script>
+<script src="interfeys.js"></script>
+<script src="saqlash.js"></script>
+<script src="asosiy.js"></script>
+
+</body>
+</html>

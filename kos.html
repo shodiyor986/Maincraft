@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚀 Kosmik parvoz — Starship</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;overflow:hidden;
+ font-family:Arial,sans-serif;
+ background:#000;
+ color:white;
+}
+
+canvas{display:block}
+
+/* Yuqori panel */
+#info{
+ position:fixed;top:14px;left:14px;z-index:5;
+ background:#000a;padding:12px 16px;
+ border-radius:10px;font-size:13px;line-height:1.7;
+ border:1px solid #3a4a5a;backdrop-filter:blur(6px);
+ min-width:200px;
+}
+
+#info b{color:#8ce36c;font-size:15px;}
+
+#info .label{
+ color:#8aa0b8;font-size:11px;
+ text-transform:uppercase;
+ letter-spacing:0.5px;
+ margin-top:6px;display:block;
+}
+
+#info .value{color:#fff;font-size:14px;font-weight:bold;}
+
+/* Holat */
+#phase{
+ position:fixed;top:14px;left:50%;
+ transform:translateX(-50%);z-index:5;
+ background:#1a2a3acc;padding:10px 24px;
+ border-radius:20px;font-size:15px;
+ border:1px solid #8ce36c;
+ color:#8ce36c;font-weight:bold;
+ backdrop-filter:blur(6px);
+ transition:all 0.3s;
+}
+
+#phase.space{
+ background:#0a0a2acc;
+ border-color:#aa88ff;
+ color:#aa88ff;
+}
+
+/* Boshqaruv */
+#controls{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);z-index:5;
+ background:#000b;padding:12px 20px;
+ border-radius:12px;font-size:12px;line-height:1.8;
+ text-align:center;border:1px solid #3a4a5a;
+ max-width:94%;backdrop-filter:blur(6px);
+}
+
+#controls b{color:#8ce36c;}
+
+/* Orqaga */
+#back-btn{
+ position:fixed;top:14px;right:14px;z-index:5;
+ background:#8b3a3a;color:white;border:0;
+ border-radius:8px;padding:11px 18px;
+ font-size:14px;cursor:pointer;
+ transition:background .15s;
+}
+
+#back-btn:hover{background:#a84a4a;}
+
+/* Yuklanish */
+#loading{
+ position:fixed;inset:0;z-index:10;
+ display:flex;align-items:center;justify-content:center;
+ background:#000;color:#8ce36c;font-size:18px;
+ transition:opacity .5s;
+}
+
+#loading.hidden{opacity:0;pointer-events:none;}
+
+/* Sayyora ma'lumoti */
+#planet-info{
+ position:fixed;bottom:20px;left:14px;z-index:5;
+ background:#000a;padding:10px 14px;
+ border-radius:10px;font-size:12px;line-height:1.6;
+ border:1px solid #3a4a5a;backdrop-filter:blur(6px);
+ max-width:240px;display:none;
+}
+
+#planet-info b{color:#ffcc44;}
+
+/* Alanga */
+#thruster-indicator{
+ position:fixed;bottom:20px;right:14px;z-index:5;
+ background:#000a;padding:10px 16px;
+ border-radius:10px;font-size:13px;font-weight:bold;
+ border:1px solid #3a4a5a;backdrop-filter:blur(6px);
+ color:#8ce36c;
+ transition:all .15s;
+}
+
+#thruster-indicator.active{
+ background:#ff8833cc;
+ border-color:#ffaa44;
+ color:white;
+ box-shadow:0 0 20px #ff883388;
+}
+</style>
+</head>
+<body>
+
+<!-- Yuklanish -->
+<div id="loading">🚀 Starship tayyorlanmoqda...</div>
+
+<!-- Holat -->
+<div id="phase">🌍 YERDA</div>
+
+<!-- Parvoz ma'lumoti -->
+<div id="info">
+ <b>STARSHIP SN-01</b>
+ <span class="label">Balandlik</span>
+ <div class="value"><span id="alt-value">0</span> m</div>
+ <span class="label">Tezlik</span>
+ <div class="value"><span id="speed-value">0</span> m/s</div>
+ <span class="label">Pitch / Yaw</span>
+ <div class="value"><span id="pitch-value">0</span>° / <span id="yaw-value">0</span>°</div>
+</div>
+
+<!-- Sayyora ma'lumoti -->
+<div id="planet-info">
+ <b>Sayyora:</b> <span id="planet-name">—</span><br>
+ <b>Gravitatsiya:</b> <span id="planet-gravity">—</span> m/s²
+</div>
+
+<!-- Dvigatel indikatori -->
+<div id="thruster-indicator">⚪ DVIGATEL O'CHIQ</div>
+
+<!-- Boshqaruv -->
+<div id="controls">
+ <b>W/S:</b> burun past/yuqori &nbsp;|&nbsp;
+ <b>A/D:</b> burun chap/o'ng &nbsp;|&nbsp;
+ <b>Q:</b> gaz &nbsp;|&nbsp;
+ <b>Sichqoncha:</b> kamera &nbsp;|&nbsp;
+ <b>G'ildirak:</b> zoom &nbsp;|&nbsp;
+ <b>R:</b> qayta boshlash
+</div>
+
+<!-- Orqaga -->
+<button id="back-btn" onclick="history.back()">← ORQAGA</button>
+
+<!-- Three.js -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+// ====================================
+// KOSMIK PARVOZ — STARSHIP
+// ====================================
+
+(function(){
+"use strict";
+
+// ====================================
+// SAHNA
+// ====================================
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x000000);
+scene.fog=new THREE.Fog(0x000000, 2000, 15000);
+
+const camera=new THREE.PerspectiveCamera(
+ 60, innerWidth/innerHeight, 0.1, 50000
+);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+// ====================================
+// YORUG'LIK
+// ====================================
+
+const ambientLight=new THREE.AmbientLight(0x334466, 0.5);
+scene.add(ambientLight);
+
+const sunLight=new THREE.DirectionalLight(0xffffff, 1.3);
+sunLight.position.set(500, 800, 300);
+sunLight.castShadow=true;
+scene.add(sunLight);
+
+// Quyosh nuri (markaziy yulduz)
+const starLight=new THREE.PointLight(0xffcc00, 2, 0);
+starLight.position.set(0, -1500, -2000);
+scene.add(starLight);
+
+// ====================================
+// YULDUZLAR
+// ====================================
+
+const starCount=4000;
+const starGeo=new THREE.BufferGeometry();
+const starPos=new Float32Array(starCount*3);
+const starColors=new Float32Array(starCount*3);
+
+for(let i=0;i<starCount;i++){
+ const i3=i*3;
+ const r=3000+Math.random()*7000;
+ const theta=Math.random()*Math.PI*2;
+ const phi=Math.acos(2*Math.random()-1);
+ starPos[i3]  =r*Math.sin(phi)*Math.cos(theta);
+ starPos[i3+1]=r*Math.cos(phi);
+ starPos[i3+2]=r*Math.sin(phi)*Math.sin(theta);
+
+ const c=Math.random();
+ if(c<0.7){starColors[i3]=1;starColors[i3+1]=1;starColors[i3+2]=1;}
+ else if(c<0.9){starColors[i3]=0.7;starColors[i3+1]=0.85;starColors[i3+2]=1;}
+ else{starColors[i3]=1;starColors[i3+1]=0.95;starColors[i3+2]=0.7;}
+}
+
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
+
+const starMat=new THREE.PointsMaterial({
+ size:5,
+ vertexColors:true,
+ transparent:true,
+ opacity:1,
+ sizeAttenuation:true,
+ blending:THREE.AdditiveBlending,
+ depthWrite:false
+});
+
+const stars=new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// ====================================
+// SAYYORALAR
+// ====================================
+
+const PLANETS=[
+ {
+  name:"Yer", emoji:"🌍", color:0x3a7acc, size:300,
+  gravity:9.8, position:new THREE.Vector3(0,-300,0),
+  hasAtmosphere:true, atmosphereColor:0x66aaff
+ },
+ {
+  name:"Mars", emoji:"🔴", color:0xcc4422, size:180,
+  gravity:3.7, position:new THREE.Vector3(800,-200,600),
+  hasAtmosphere:true, atmosphereColor:0xdd8866
+ },
+ {
+  name:"Oyna", emoji:"🪐", color:0xddcc88, size:350,
+  gravity:0, position:new THREE.Vector3(-1200,-400,900),
+  hasRings:true
+ },
+ {
+  name:"Quyosh", emoji:"☀️", color:0xffcc00, size:600,
+  gravity:0, position:new THREE.Vector3(0,-1500,-2000),
+  isStar:true
+ }
+];
+
+const planetObjects=[];
+
+for(const p of PLANETS){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(p.size, 32, 32),
+  p.isStar ?
+   new THREE.MeshBasicMaterial({color:p.color}) :
+   new THREE.MeshStandardMaterial({
+    color:p.color,
+    roughness:0.8,
+    metalness:0.1,
+    emissive:p.color,
+    emissiveIntensity:0.12
+   })
+ );
+
+ mesh.position.copy(p.position);
+ scene.add(mesh);
+
+ if(p.hasRings){
+  const ringGeo=new THREE.RingGeometry(p.size*1.4, p.size*2.0, 64);
+  const ringMat=new THREE.MeshBasicMaterial({
+   color:0xeedd99, side:THREE.DoubleSide,
+   transparent:true, opacity:0.6
+  });
+  const ring=new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x=Math.PI/2.2;
+  mesh.add(ring);
+ }
+
+ if(p.hasAtmosphere){
+  const atmoGeo=new THREE.SphereGeometry(p.size*1.04, 24, 24);
+  const atmoMat=new THREE.MeshBasicMaterial({
+   color:p.atmosphereColor,
+   transparent:true, opacity:0.18,
+   side:THREE.BackSide,
+   blending:THREE.AdditiveBlending,
+   depthWrite:false
+  });
+  mesh.add(new THREE.Mesh(atmoGeo, atmoMat));
+ }
+
+ planetObjects.push({planet:p, mesh});
+}
+
+// ====================================
+// RAKETA MODELI (Starship)
+// ====================================
+
+const ship=new THREE.Group();
+scene.add(ship);
+
+const steelMat=new THREE.MeshStandardMaterial({
+ color:0xd0d5dd, metalness:0.95, roughness:0.15
+});
+
+const darkMetalMat=new THREE.MeshStandardMaterial({
+ color:0x2a2e35, metalness:0.9, roughness:0.35
+});
+
+const heatShieldMat=new THREE.MeshStandardMaterial({
+ color:0x1a1a1a, metalness:0.3, roughness:0.8
+});
+
+const nozzleMat=new THREE.MeshStandardMaterial({
+ color:0x4a4a4a, metalness:0.95, roughness:0.2,
+ emissive:0x1a0800, emissiveIntensity:0.3
+});
+
+const glassMat=new THREE.MeshStandardMaterial({
+ color:0x88ccff, metalness:0.9, roughness:0.05,
+ transparent:true, opacity:0.7
+});
+
+const blueGlowMat=new THREE.MeshBasicMaterial({color:0x44aaff});
+
+// Korpus
+const bodyHeight=8;
+const bodyRadius=1.2;
+
+const body=new THREE.Mesh(
+ new THREE.CylinderGeometry(bodyRadius, bodyRadius*1.05, bodyHeight, 32),
+ steelMat
+ );
+ body.castShadow=true;
+ ship.add(body);
+
+// Burun
+const nose=new THREE.Mesh(
+ new THREE.ConeGeometry(bodyRadius, 2.5, 32),
+ steelMat
+);
+nose.position.y=bodyHeight/2+1.25;
+nose.castShadow=true;
+ship.add(nose);
+
+// Issiqlik qalqoni
+const heatShield=new THREE.Mesh(
+ new THREE.ConeGeometry(bodyRadius*0.5, 1.2, 32),
+ heatShieldMat
+);
+heatShield.position.y=bodyHeight/2+2.1;
+ship.add(heatShield);
+
+// Kokpit
+const cockpit=new THREE.Mesh(
+ new THREE.SphereGeometry(0.5, 16, 12, 0, Math.PI*2, 0, Math.PI/2),
+ glassMat
+);
+cockpit.position.y=bodyHeight/2-0.5;
+cockpit.position.z=bodyRadius*0.85;
+cockpit.rotation.x=Math.PI/2;
+ship.add(cockpit);
+
+// Grid fins
+for(let i=0;i<4;i++){
+ const fin=new THREE.Mesh(
+  new THREE.BoxGeometry(0.25, 1.6, 1.0),
+  darkMetalMat
+ );
+ const ang=(i/4)*Math.PI*2 + Math.PI/4;
+ fin.position.set(
+  Math.cos(ang)*bodyRadius*0.95,
+  -bodyHeight/2+1.0,
+  Math.sin(ang)*bodyRadius*0.95
+ );
+ fin.rotation.y=-ang;
+ fin.castShadow=true;
+ ship.add(fin);
+}
+
+// Yon qanotlar
+for(let i=0;i<2;i++){
+ const wing=new THREE.Mesh(
+  new THREE.BoxGeometry(0.6, 2.5, 1.8),
+  steelMat
+ );
+ const ang=i*Math.PI;
+ wing.position.set(
+  Math.cos(ang)*(bodyRadius*1.1),
+  -bodyHeight/2+0.4,
+  Math.sin(ang)*(bodyRadius*1.1)
+ );
+ wing.rotation.y=-ang;
+ wing.castShadow=true;
+ ship.add(wing);
+}
+
+// Dvigatellar (3 ta)
+const nozzleGeo=new THREE.CylinderGeometry(0.35, 0.5, 0.9, 20);
+
+for(let i=0;i<3;i++){
+ const nozzle=new THREE.Mesh(nozzleGeo, nozzleMat);
+ nozzle.position.set((i-1)*0.7, -bodyHeight/2-0.45, 0);
+ nozzle.castShadow=true;
+ ship.add(nozzle);
+}
+
+// Navigatsiya chiroqlari
+const navGreen=new THREE.Mesh(
+ new THREE.SphereGeometry(0.12, 8, 8),
+ new THREE.MeshBasicMaterial({color:0x44ff44})
+);
+navGreen.position.set(bodyRadius*1.05, -bodyHeight/2+1.5, 0);
+ship.add(navGreen);
+
+const navRed=new THREE.Mesh(
+ new THREE.SphereGeometry(0.12, 8, 8),
+ new THREE.MeshBasicMaterial({color:0xff3333})
+);
+navRed.position.set(-bodyRadius*1.05, -bodyHeight/2+1.5, 0);
+ship.add(navRed);
+
+// Antenna
+const antenna=new THREE.Mesh(
+ new THREE.CylinderGeometry(0.04, 0.04, 1.0, 6),
+ darkMetalMat
+);
+antenna.position.set(bodyRadius*0.3, bodyHeight/2+1.0, 0);
+ship.add(antenna);
+
+const antennaTip=new THREE.Mesh(
+ new THREE.SphereGeometry(0.1, 8, 8),
+ blueGlowMat
+);
+antennaTip.position.set(bodyRadius*0.3, bodyHeight/2+1.5, 0);
+ship.add(antennaTip);
+
+// Alanga
+const flameGroup=new THREE.Group();
+ship.add(flameGroup);
+
+const flameGeo=new THREE.ConeGeometry(0.6, 3.5, 16);
+const flameMat=new THREE.MeshBasicMaterial({
+ color:0xff8833,
+ transparent:true,
+ opacity:0.85,
+ blending:THREE.AdditiveBlending,
+ depthWrite:false
+});
+
+for(let i=0;i<3;i++){
+ const flame=new THREE.Mesh(flameGeo, flameMat.clone());
+ flame.position.set((i-1)*0.7, -bodyHeight/2-2.5, 0);
+ flame.rotation.x=Math.PI;
+ flameGroup.add(flame);
+}
+
+// Ichki yorqin
+const innerFlame=new THREE.Mesh(
+ new THREE.ConeGeometry(0.35, 2.2, 16),
+ new THREE.MeshBasicMaterial({
+  color:0xffffff,
+  transparent:true,
+  opacity:0.9,
+  blending:THREE.AdditiveBlending,
+  depthWrite:false
+ })
+);
+innerFlame.position.set(0, -bodyHeight/2-2.0, 0);
+innerFlame.rotation.x=Math.PI;
+flameGroup.add(innerFlame);
+
+flameGroup.visible=false;
+
+// Raketa pozitsiyasi
+ship.position.set(0, 15, 0);
+ship.rotation.order="YXZ";
+
+// ====================================
+// RAKETA HOLATI
+// ====================================
+
+const shipState={
+ yaw:0,
+ pitch:0,
+ velocity:new THREE.Vector3(0,0,0),
+ thrusting:false,
+ thrustPower:60,
+ maxSpeed:300,
+ altitude:0,
+ phase:"ground",
+ landedPlanet:null
+};
+
+// Kamera
+let camYaw=Math.PI;
+let camPitch=0.3;
+let camDist=30;
+
+// Klaviatura
+const keys={};
+
+// ====================================
+// BOSHQARUV
+// ====================================
+
+window.addEventListener("keydown", e=>{
+ keys[e.code]=true;
+
+ if(e.code==="KeyR" && !e.repeat){
+  resetShip();
+ }
+
+ if(e.code==="Space")e.preventDefault();
+});
+
+window.addEventListener("keyup", e=>{
+ keys[e.code]=false;
+});
+
+// Sichqoncha — kamera
+let isDragging=false;
+let prevX=0, prevY=0;
+
+renderer.domElement.addEventListener("mousedown", e=>{
+ isDragging=true;
+ prevX=e.clientX;
+ prevY=e.clientY;
+});
+
+window.addEventListener("mouseup", ()=>{
+ isDragging=false;
+});
+
+window.addEventListener("mousemove", e=>{
+ if(!isDragging)return;
+
+ const dx=e.clientX-prevX;
+ const dy=e.clientY-prevY;
+ prevX=e.clientX;
+ prevY=e.clientY;
+
+ camYaw-=dx*0.005;
+ camPitch+=dy*0.005;
+ camPitch=Math.max(-1.4, Math.min(1.4, camPitch));
+});
+
+// G'ildirak — zoom
+renderer.domElement.addEventListener("wheel", e=>{
+ e.preventDefault();
+ camDist+=e.deltaY*0.02;
+ camDist=Math.max(10, Math.min(150, camDist));
+}, {passive:false});
+
+// ====================================
+// RESET
+// ====================================
+
+function resetShip(){
+ ship.position.set(0, 15, 0);
+ ship.rotation.set(0, 0, 0);
+
+ shipState.yaw=0;
+ shipState.pitch=0;
+ shipState.velocity.set(0,0,0);
+ shipState.thrusting=false;
+ shipState.altitude=0;
+ shipState.phase="ground";
+ shipState.landedPlanet=null;
+
+ camYaw=Math.PI;
+ camPitch=0.3;
+ camDist=30;
+
+ flameGroup.visible=false;
+
+ document.getElementById("planet-info").style.display="none";
+}
+
+// ====================================
+// RAKETA YANGILANISHI
+// ====================================
+
+function updateShip(dt){
+ const rotSpeed=1.5*dt;
+
+ // Burun boshqaruvi
+ if(keys.KeyW)shipState.pitch-=rotSpeed;
+ if(keys.KeyS)shipState.pitch+=rotSpeed;
+ if(keys.KeyA)shipState.yaw+=rotSpeed;
+ if(keys.KeyD)shipState.yaw-=rotSpeed;
+
+ shipState.pitch=Math.max(-1.4, Math.min(1.4, shipState.pitch));
+
+ // Q — gaz
+ shipState.thrusting=!!keys.KeyQ;
+
+ // Burun yo'nalishi
+ const forward=new THREE.Vector3(
+  -Math.sin(shipState.yaw)*Math.cos(shipState.pitch),
+  Math.sin(shipState.pitch),
+  -Math.cos(shipState.yaw)*Math.cos(shipState.pitch)
+ ).normalize();
+
+ // ====================================
+ // ATMOSFERADA
+ // ====================================
+ if(shipState.phase==="ground"||shipState.phase==="atmosphere"){
+
+  if(shipState.thrusting){
+   shipState.velocity.addScaledVector(forward, shipState.thrustPower*dt);
+  }else{
+   shipState.velocity.y-=9.8*0.3*dt;
+  }
+
+  shipState.velocity.multiplyScalar(Math.max(0, 1-dt*0.5));
+
+  if(shipState.velocity.length()>100){
+   shipState.velocity.setLength(100);
+  }
+
+  ship.position.addScaledVector(shipState.velocity, dt);
+
+  ship.rotation.order="YXZ";
+  ship.rotation.y=shipState.yaw;
+  ship.rotation.x=shipState.pitch;
+
+  shipState.altitude=ship.position.y-15;
+
+  // Yerga qaytish
+  if(shipState.altitude<0){
+   ship.position.y=15;
+   shipState.altitude=0;
+   if(shipState.velocity.y<0)shipState.velocity.y=0;
+   shipState.velocity.x*=0.9;
+   shipState.velocity.z*=0.9;
+  }
+
+  // Faza
+  if(shipState.altitude<30)shipState.phase="ground";
+  else if(shipState.altitude<250)shipState.phase="atmosphere";
+  else shipState.phase="space";
+
+  return;
+ }
+
+ // ====================================
+ // KOSMOSDA
+ // ====================================
+ if(shipState.phase==="space"){
+
+  if(shipState.thrusting){
+   shipState.velocity.addScaledVector(forward, shipState.thrustPower*dt);
+  }else{
+   shipState.velocity.y-=0.5*dt;
+  }
+
+  shipState.velocity.multiplyScalar(Math.max(0, 1-dt*0.02));
+
+  if(shipState.velocity.length()>shipState.maxSpeed){
+   shipState.velocity.setLength(shipState.maxSpeed);
+  }
+
+  ship.position.addScaledVector(shipState.velocity, dt);
+
+  ship.rotation.order="YXZ";
+  ship.rotation.y=shipState.yaw;
+  ship.rotation.x=shipState.pitch;
+
+  shipState.altitude=ship.position.y-15;
+
+  if(shipState.altitude<200 && shipState.altitude>0){
+   shipState.phase="atmosphere";
+  }
+
+  // Sayyora qo'nish
+  checkPlanetLanding();
+ }
+}
+
+// ====================================
+// SAYYORAGA QO'NISH
+// ====================================
+
+function checkPlanetLanding(){
+ for(const po of planetObjects){
+  const p=po.planet;
+  if(p.isStar)continue;
+
+  const dx=ship.position.x-po.mesh.position.x;
+  const dy=ship.position.y-po.mesh.position.y;
+  const dz=ship.position.z-po.mesh.position.z;
+  const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+
+  const landDist=p.size+20;
+  if(dist<landDist && dist>p.size-20){
+   if(!shipState.landedPlanet || shipState.landedPlanet.name!==p.name){
+    shipState.landedPlanet=p;
+    shipState.velocity.set(0,0,0);
+    shipState.thrusting=false;
+
+    const dir=new THREE.Vector3(dx,dy,dz).normalize();
+    ship.position.copy(po.mesh.position).addScaledVector(dir, p.size+8);
+
+    shipState.phase="ground";
+    shipState.altitude=0;
+
+    // Sayyora ma'lumotini ko'rsatish
+    document.getElementById("planet-info").style.display="block";
+    document.getElementById("planet-name").textContent=p.emoji+" "+p.name;
+    document.getElementById("planet-gravity").textContent=p.gravity;
+   }
+   return;
+  }
+ }
+
+ if(shipState.landedPlanet){
+  const po=planetObjects.find(o=>o.planet.name===shipState.landedPlanet.name);
+  if(po){
+   const dx=ship.position.x-po.mesh.position.x;
+   const dy=ship.position.y-po.mesh.position.y;
+   const dz=ship.position.z-po.mesh.position.z;
+   const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+   if(dist>po.planet.size+100){
+    shipState.landedPlanet=null;
+    document.getElementById("planet-info").style.display="none";
+   }
+  }
+ }
+}
+
+// ====================================
+// KAMERA
+// ====================================
+
+function updateCamera(dt){
+ const d=camDist;
+
+ const cx=ship.position.x+Math.sin(camYaw)*Math.cos(camPitch)*d;
+ const cy=ship.position.y+Math.sin(camPitch)*d;
+ const cz=ship.position.z+Math.cos(camYaw)*Math.cos(camPitch)*d;
+
+ camera.position.lerp(new THREE.Vector3(cx,cy,cz), Math.min(1, dt*8));
+ camera.lookAt(ship.position.x, ship.position.y, ship.position.z);
+}
+
+// ====================================
+// UI YANGILASH
+// ====================================
+
+function updateUI(){
+ document.getElementById("alt-value").textContent=Math.floor(shipState.altitude);
+ document.getElementById("speed-value").textContent=Math.floor(shipState.velocity.length());
+ document.getElementById("pitch-value").textContent=Math.round(shipState.pitch*180/Math.PI);
+ document.getElementById("yaw-value").textContent=Math.round(((shipState.yaw*180/Math.PI)%360+360)%360);
+
+ const phaseEl=document.getElementById("phase");
+ if(shipState.phase==="ground"){
+  phaseEl.textContent="🌍 YERDA";
+  phaseEl.className="";
+ }else if(shipState.phase==="atmosphere"){
+  phaseEl.textContent="☁️ ATMOSFERA";
+  phaseEl.className="";
+ }else{
+  phaseEl.textContent="✨ KOSMOSDA";
+  phaseEl.className="space";
+ }
+
+ const th=document.getElementById("thruster-indicator");
+ if(shipState.thrusting){
+  th.textContent="🔥 DVIGATEL YONMOQDA";
+  th.className="active";
+ }else{
+  th.textContent="⚪ DVIGATEL O'CHIQ";
+  th.className="";
+ }
+
+ // Alanga
+ flameGroup.visible=shipState.thrusting;
+
+ if(shipState.thrusting){
+  const flicker=0.85+Math.random()*0.3;
+  flameGroup.children.forEach(f=>{
+   f.scale.x=flicker;
+   f.scale.z=flicker;
+  });
+  flameMat.opacity=0.7+Math.random()*0.3;
+ }
+}
+
+// ====================================
+// O'YIN SIKLI
+// ====================================
+
+let last=performance.now();
+
+function animate(now){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min((now-last)/1000, 0.05);
+ last=now;
+
+ updateShip(dt);
+ updateCamera(dt);
+ updateUI();
+
+ // Yulduzlar kemaga ergashadi
+ stars.position.copy(ship.position);
+
+ // Sayyoralar sekin aylanish
+ for(const po of planetObjects){
+  if(!po.planet.isStar){
+   po.mesh.rotation.y+=dt*0.03;
+  }
+ }
+
+ // Osmon rangi (kosmosda qora, atmosferada ko'k)
+ if(shipState.phase==="space"){
+  scene.background.set(0x000000);
+  scene.fog.color.set(0x000000);
+  scene.fog.near=2000;
+  scene.fog.far=15000;
+ }else if(shipState.phase==="atmosphere"){
+  const t=Math.min(1, shipState.altitude/250);
+  scene.background.setRGB(0.1*(1-t), 0.15*(1-t), 0.3*(1-t));
+  scene.fog.color.copy(scene.background);
+  scene.fog.near=200;
+  scene.fog.far=2000;
+ }else{
+  scene.background.set(0x87ceeb);
+  scene.fog.color.set(0x87ceeb);
+  scene.fog.near=100;
+  scene.fog.far=1000;
+ }
+
+ renderer.render(scene, camera);
+}
+
+// ====================================
+// OYNA O'LCHAMI
+// ====================================
+
+window.addEventListener("resize", ()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth, innerHeight);
+});
+
+// ====================================
+// BOSHLASH
+// ====================================
+
+setTimeout(()=>{
+ document.getElementById("loading").classList.add("hidden");
+}, 600);
+
+animate();
+
+})();
+</script>
+
+</body>
+</html>

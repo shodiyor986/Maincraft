@@ -1,0 +1,292 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
+canvas{display:block}
+
+/* ====================================
+   YUQORI PANELLAR
+   ==================================== */
+
+#top{
+ position:fixed;top:12px;left:12px;z-index:5;
+ color:white;background:#0009;padding:12px;
+ border-radius:9px;font-size:13px;line-height:1.8
+}
+
+#help{
+ position:fixed;right:12px;top:12px;z-index:5;
+ background:#0009;color:white;padding:12px;
+ border-radius:9px;font-size:12px;line-height:1.8
+}
+
+/* ====================================
+   KOSMIK KEMA HAVOLASI
+   ==================================== */
+
+#kos-link{
+ position:fixed;bottom:20px;right:12px;z-index:5;
+ background:#1a2a3a;color:#8ce36c;
+ padding:10px 16px;border-radius:8px;
+ text-decoration:none;font-size:13px;
+ border:1px solid #8ce36c;
+ transition:all .15s;
+}
+
+#kos-link:hover{
+ background:#2a3a4a;
+ box-shadow:0 0 12px #8ce36c88;
+}
+
+/* ====================================
+   KEMA MINISH KO'RSATMASI (HUD)
+   ==================================== */
+
+#ship-hint{
+ display:none;position:fixed;bottom:140px;left:50%;
+ transform:translateX(-50%);
+ background:#1a2a3acc;color:#8ce36c;
+ padding:10px 18px;border-radius:8px;
+ font-size:14px;font-weight:bold;
+ border:1px solid #8ce36c;z-index:6;
+ backdrop-filter:blur(4px);
+ text-align:center;line-height:1.5;
+ box-shadow:0 0 16px #8ce36c44;
+}
+
+/* ====================================
+   NISHON (CROSSHAIR)
+   ==================================== */
+
+#crosshair{
+ position:fixed;top:50%;left:50%;
+ transform:translate(-50%,-50%);
+ width:18px;height:18px;z-index:5;pointer-events:none
+}
+#crosshair:before,#crosshair:after{
+ content:"";position:absolute;background:white;
+ box-shadow:0 0 3px black
+}
+#crosshair:before{width:2px;height:18px;left:8px}
+#crosshair:after{height:2px;width:18px;top:8px}
+
+/* ====================================
+   HOTBAR (INVENTAR)
+   ==================================== */
+
+#hotbar{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);display:flex;gap:4px;z-index:5
+}
+.slot{
+ width:52px;height:52px;background:#222c;
+ border:3px solid #777;border-radius:5px;
+ display:flex;align-items:center;justify-content:center;
+ position:relative;
+ transition:border-color .1s,background .1s,transform .1s;
+}
+.slot.active{border-color:white;background:#777c;transform:translateY(-5px)}
+.slot small{position:absolute;top:1px;left:4px;font-size:10px;color:white;z-index:1}
+.icon{
+ display:block;width:32px;height:32px;
+ background-size:1600% 1600%;
+ image-rendering:pixelated
+}
+
+/* ====================================
+   OVERLAY (BOSHLASH / PAUZA)
+   ==================================== */
+
+.overlay{
+ position:fixed;inset:0;background:#000b;
+ display:flex;align-items:center;justify-content:center;
+ z-index:10;color:white
+}
+.panel{
+ background:#202c38;padding:28px;border-radius:15px;
+ text-align:center;width:min(90%,400px)
+}
+.panel h1{color:#8ce36c}
+
+button{
+ background:#59a83c;color:white;border:0;
+ border-radius:8px;padding:13px 22px;
+ font-size:16px;cursor:pointer
+}
+button:hover{background:#70c64d}
+
+#pause{display:none}
+
+/* ====================================
+   XABAR (MESSAGE)
+   ==================================== */
+
+#message{
+ display:none;position:fixed;bottom:95px;left:50%;
+ transform:translateX(-50%);background:#000a;
+ color:white;padding:10px 15px;border-radius:8px;z-index:6
+}
+
+/* ====================================
+   OB-HAVO PANELI (PASTKI CHAP)
+   ==================================== */
+
+#weather-info{
+ position:fixed;bottom:20px;left:12px;z-index:5;
+ color:white;background:#0009;padding:8px 12px;
+ border-radius:8px;font-size:12px;line-height:1.6;
+ max-width:240px
+}
+
+/* ====================================
+   UCHISH INDIKATORI (PASTKI O'NG)
+   ==================================== */
+
+#flight-indicator{
+ display:none;position:fixed;bottom:20px;right:12px;z-index:5;
+ color:white;background:#2a7d3acc;padding:8px 14px;
+ border-radius:8px;font-size:13px;font-weight:bold
+}
+
+/* ====================================
+   BLOKLAR MENYUSI (B tugmasi)
+   ==================================== */
+
+#block-menu{
+ display:none;
+ position:fixed;inset:0;z-index:20;
+ background:#000c;
+ align-items:center;justify-content:center;
+}
+
+#block-menu.open{display:flex;}
+
+.block-menu-panel{
+ background:#202c38;
+ border-radius:16px;
+ padding:22px 26px;
+ width:min(92%,560px);
+ max-height:88vh;
+ overflow-y:auto;
+ color:white;
+ box-shadow:0 0 40px #000a;
+}
+
+.block-menu-panel h2{
+ margin:0 0 6px;
+ color:#8ce36c;
+ font-size:20px;
+ text-align:center;
+}
+
+.block-menu-hint{
+ margin:0 0 18px;
+ font-size:12px;
+ color:#b0c4d4;
+ text-align:center;
+ line-height:1.5;
+}
+
+#block-menu-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(74px,1fr));
+ gap:10px;
+ margin-bottom:20px;
+}
+
+.block-item{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ background:#2f3d4d;
+ border:2px solid #4a5c6e;
+ border-radius:10px;
+ padding:8px 4px;
+ cursor:grab;
+ user-select:none;
+ transition:transform .1s,border-color .1s,background .1s;
+}
+
+.block-item:hover{
+ border-color:#8ce36c;
+ background:#3a4c5e;
+ transform:translateY(-2px);
+}
+
+.block-item:active{cursor:grabbing;}
+
+/* Tanlangan blok */
+.block-item.selected{
+ border-color:#8ce36c;
+ background:#3a5c3a;
+ box-shadow:0 0 12px #8ce36c88;
+ transform:translateY(-2px);
+}
+
+.block-item .block-icon{
+ display:block;
+ width:40px;height:40px;
+ background-size:1600% 1600%;
+ image-rendering:pixelated;
+ margin-bottom:6px;
+ pointer-events:none;
+}
+
+.block-item .block-name{
+ font-size:11px;
+ color:#d0dde8;
+ text-align:center;
+ line-height:1.2;
+ pointer-events:none;
+}
+
+/* Drag "arvoh" */
+.drag-ghost{
+ position:fixed;
+ width:52px;height:52px;
+ pointer-events:none;
+ z-index:100;
+ opacity:0.85;
+ transform:translate(-50%,-50%) scale(1.1);
+ background:#2f3d4d;
+ border:3px solid #8ce36c;
+ border-radius:8px;
+ display:flex;align-items:center;justify-content:center;
+}
+
+.drag-ghost .block-icon{
+ width:32px;height:32px;
+ background-size:1600% 1600%;
+ image-rendering:pixelated;
+}
+
+.slot.drop-target{
+ border-color:#8ce36c !important;
+ background:#8ce36c55 !important;
+ transform:translateY(-8px) scale(1.08);
+}
+
+#block-menu-close{
+ display:block;
+ margin:0 auto;
+ background:#8b3a3a;
+}
+
+#block-menu-close:hover{background:#a84a4a;}
+
+/* ====================================
+   MOBIL MOSLASHUV
+   ==================================== */
+
+@media(max-width:600px){
+ #help{display:none}
+ .slot{width:37px;height:43px}
+ .icon{width:26px;height:26px}
+ #weather-info{display:none}
+ #kos-link{font-size:11px;padding:8px 12px;}
+ #ship-hint{font-size:12px;padding:8px 14px;bottom:120px;}
+
+ .block-menu-panel{padding:16px 14px;}
+ #block-menu-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;}
+ .block-item .block-icon{width:32px;height:32px;}
+ .block-item .block-name{font-size:10px;}
+}
