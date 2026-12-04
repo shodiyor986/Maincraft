@@ -10,7 +10,7 @@ const SAVE_STORE = "saves";
 const SAVE_KEY = "mainSave";
 const SAVE_FILE_NAME = "minecraft3d-save.json";
 const AUTO_SAVE_INTERVAL = 30000;
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
 let saveDB = null;
 let saveFileHandle = null;
@@ -66,7 +66,7 @@ function getSafeSpawnPosition(){
                   shipRide.phase === "space");
 
  if(inSpace){
-  const s = findSpawn();
+  const s = PlanetSystems.getWorld(PlanetSystems.activeId).findSpawn();
   return {
    x: s.x,
    y: s.h + 2,
@@ -94,6 +94,7 @@ function gatherGameState(){
  return {
   version: SAVE_VERSION,
   timestamp: Date.now(),
+  planetId: PlanetSystems.activeId,
 
   player: {
    x: spawnPos.x,
@@ -106,6 +107,9 @@ function gatherGameState(){
   playerHome: playerHome,
 
   edits: edits,
+  editsByPlanet: Object.assign({}, editsByPlanet, {
+   [PlanetSystems.activeId]: Object.assign({}, edits)
+  }),
 
   selected: selected,
   inventory: inventory.slice(),
@@ -119,7 +123,8 @@ function gatherGameState(){
    weatherCode: weatherState.weatherCode,
    lat: weatherState.lat,
    lon: weatherState.lon,
-   loaded: weatherState.loaded
+   loaded: weatherState.loaded,
+   locationSource: weatherState.locationSource
   }
  };
 }
@@ -135,14 +140,32 @@ function applyGameState(data){
   Object.assign(player, data.player);
  }
 
- if(data.playerHome){
-  playerHome = data.playerHome;
- }
+ playerHome = data.playerHome||null;
 
- if(data.edits){
-  for(const k in data.edits){
-   const p = k.split(",").map(Number);
-   addEdit(p[0], p[1], p[2], data.edits[k]);
+ for(const k in edits)delete edits[k];
+ const targetPlanet=Object.prototype.hasOwnProperty.call(
+  PlanetSystems.definitions,data.planetId
+ )?data.planetId:PlanetSystems.activeId;
+ if(targetPlanet!==PlanetSystems.activeId){
+  PlanetSystems.setActive(targetPlanet);
+ }
+ if(data.editsByPlanet&&typeof data.editsByPlanet==="object"){
+  for(const id in data.editsByPlanet){
+   if(Object.prototype.hasOwnProperty.call(PlanetSystems.definitions,id)&&
+      data.editsByPlanet[id]&&typeof data.editsByPlanet[id]==="object"){
+    editsByPlanet[id]=Object.assign({},data.editsByPlanet[id]);
+   }
+  }
+ }else if(data.edits&&typeof data.edits==="object"){
+  editsByPlanet[targetPlanet]=Object.assign({},data.edits);
+ }
+ const activeEdits=editsByPlanet[targetPlanet]||{};
+ for(const k in activeEdits){
+  if(!Object.prototype.hasOwnProperty.call(activeEdits,k))continue;
+  const p=k.split(",").map(Number);
+  if(p.length===3&&p.every(Number.isFinite)&&
+     Number.isInteger(Number(activeEdits[k]))){
+   edits[k]=Number(activeEdits[k]);
   }
  }
 
@@ -171,6 +194,10 @@ function applyGameState(data){
   weatherState.lat = data.weather.lat || weatherState.lat;
   weatherState.lon = data.weather.lon || weatherState.lon;
   weatherState.loaded = !!data.weather.loaded;
+  weatherState.locationSource = data.weather.locationSource||"fallback";
+  if(typeof applyPlanetWeather==="function"){
+   applyPlanetWeather(PlanetSystems.getActive());
+  }
  }
 
  return true;

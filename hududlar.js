@@ -1,379 +1,169 @@
 // ====================================
-// HUDUDLAR — chunk yaratish, mesh qurish, bloklar
-// + REALISTIK RAKETA MODELI (Starship uslubi)
-// + statsionar sayyoralar (updateWorld da o'chirilmaydi)
+// HUDUDLAR — chunk (bo'lak) yaratish, yuklash, yangilash
+// + Teksturali va soyali mesh, suv alohida
+// + O'zgarishlar (edits) saqlanadi va qayta tiklanadi
+// + Yuklash kadrlar bo'yicha taqsimlanadi (lag kamayadi)
+// + Dunyo generatorini almashtirish imkoni (sayyoralar uchun)
 // ====================================
 
-const chunks=new Map();
-const edits={};
-const editsByChunk={};
-const shipBlockMeshes=new Map();
+// Har bir kadrda nechta chunk qurilishi mumkin
+const MAX_BUILDS_PER_FRAME=3;
 
+// Yuklangan chunklar: "cx,cz" => {cx,cz,data,mesh,water}
+const chunks=new Map();
+
+// O'yinchi o'zgartirgan bloklar: "x,y,z" => blok ID
+const edits={};
+const editsByPlanet=Object.create(null);
+let activeEditsPlanet="earth";
+editsByPlanet.earth={};
+
+// Yuklash navbati
+const buildQueue=[];
+
+// Dunyo generatori. Sayyoralar uchun setWorldGenerator() orqali almashtiriladi.
+// block(x,y,z) — bitta blok qaytaradi (chunk yuklanmagan bo'lsa ishlatiladi)
+// fill(cx,cz)  — butun chunk ma'lumotini qaytaradi (null bo'lsa standart Yer)
+const worldGen={
+ block:(x,y,z)=>generatedBlock(x,y,z),
+ fill:null
+};
+
+// Oxirgi o'yinchi chunk koordinatalari
 let lastCX=NaN;
 let lastCZ=NaN;
 
 // ====================================
-// Yordamchi funksiyalar
+// YORDAMCHI FUNKSIYALAR
 // ====================================
 
-function key(cx,cz){return cx+","+cz;}
-function floorDiv(a,b){return Math.floor(a/b);}
-function mod(a,b){return ((a%b)+b)%b;}
-function index(x,y,z){return (y*D+z)*W+x;}
+function key(cx,cz){
+ return cx+","+cz;
+}
 
-// ====================================
-// Bloklarni olish / qo'yish
-// ====================================
+function floorDiv(a,b){
+ return Math.floor(a/b);
+}
+
+function mod(a,b){
+ return ((a%b)+b)%b;
+}
+
+// Chunk ichidagi blok indeksi
+function index(x,y,z){
+ return (y*D+z)*W+x;
+}
 
 function getChunk(cx,cz){
  return chunks.get(key(cx,cz));
 }
 
+// ====================================
+// BLOKNI OLISH
+// ====================================
+
 function getBlock(x,y,z){
- const cx=floorDiv(x,W);
- const cz=floorDiv(z,D);
- const chunk=getChunk(cx,cz);
+ if(y<0||y>=H)return 0;
 
- const shipKey=x+","+y+","+z;
- if(shipBlockMeshes.has(shipKey))return 10;
+ const chunk=getChunk(floorDiv(x,W),floorDiv(z,D));
+ if(chunk)return chunk.data[index(mod(x,W),y,mod(z,D))];
 
- if(chunk){
-  return chunk.data[index(mod(x,W),y,mod(z,D))]||0;
- }
-
- return generatedBlock(x,y,z);
+ // Chunk yuklanmagan: avval o'zgarish, bo'lmasa generator
+ const e=edits[x+","+y+","+z];
+ if(e!==undefined)return e;
+ return worldGen.block(x,y,z);
 }
 
+// Chunk ichidagi yoki qo'shni chunkdagi blok (lokal koordinatalarda)
 function chunkBlock(chunk,x,y,z){
  if(y<0||y>=H)return 0;
  if(x>=0&&x<W&&z>=0&&z<D)return chunk.data[index(x,y,z)];
  return getBlock(chunk.cx*W+x,y,chunk.cz*D+z);
 }
 
-function addEdit(x,y,z,id){
- const k=x+","+y+","+z;
- edits[k]=id;
- const ck=key(floorDiv(x,W),floorDiv(z,D));
- if(!editsByChunk[ck])editsByChunk[ck]={};
- editsByChunk[ck][k]=id;
-}
-
 // ====================================
-// REALISTIK RAKETA MODELI
+// CHUNK MA'LUMOTINI YARATISH
 // ====================================
 
-function createShipBlockModel(x,y,z){
- const k=x+","+y+","+z;
- if(shipBlockMeshes.has(k))return;
-
- const group=new THREE.Group();
- group.userData.isShipBlock=true;
- group.userData.enterable=true;
- group.userData.bx=x;
- group.userData.by=y;
- group.userData.bz=z;
-
- // Materiallar
- const steelMat=new THREE.MeshStandardMaterial({
-  color:0xd0d5dd,
-  metalness:0.95,
-  roughness:0.15,
-  emissive:0x0a0e14,
-  emissiveIntensity:0.08
- });
-
- const heatShieldMat=new THREE.MeshStandardMaterial({
-  color:0x1a1a1a,
-  metalness:0.3,
-  roughness:0.8,
-  emissive:0x0a0505,
-  emissiveIntensity:0.05
- });
-
- const darkMetalMat=new THREE.MeshStandardMaterial({
-  color:0x2a2e35,
-  metalness:0.9,
-  roughness:0.35
- });
-
- const nozzleMat=new THREE.MeshStandardMaterial({
-  color:0x4a4a4a,
-  metalness:0.95,
-  roughness:0.2,
-  emissive:0x1a0800,
-  emissiveIntensity:0.3
- });
-
- const glassMat=new THREE.MeshStandardMaterial({
-  color:0x88ccff,
-  metalness:0.9,
-  roughness:0.05,
-  transparent:true,
-  opacity:0.7,
-  emissive:0x112244,
-  emissiveIntensity:0.4
- });
-
- const redGlowMat=new THREE.MeshBasicMaterial({color:0xff3333});
- const blueGlowMat=new THREE.MeshBasicMaterial({color:0x44aaff});
- const greenGlowMat=new THREE.MeshBasicMaterial({color:0x44ff44});
-
- // 1. Asosiy korpus
- const bodyHeight=1.1;
- const bodyRadius=0.18;
-
- const bodyGeo=new THREE.CylinderGeometry(
-  bodyRadius,
-  bodyRadius*1.05,
-  bodyHeight,
-  24,
-  1
- );
-
- const body=new THREE.Mesh(bodyGeo, steelMat);
- body.position.y=0;
- body.castShadow=true;
- body.receiveShadow=true;
- group.add(body);
-
- // 2. Burun
- const noseGeo=new THREE.ConeGeometry(bodyRadius, 0.35, 24, 1, false);
- const nose=new THREE.Mesh(noseGeo, steelMat);
- nose.position.y=bodyHeight/2+0.175;
- nose.castShadow=true;
- group.add(nose);
-
- // Issiqlik qalqoni
- const heatShieldGeo=new THREE.ConeGeometry(bodyRadius*0.4, 0.15, 24);
- const heatShield=new THREE.Mesh(heatShieldGeo, heatShieldMat);
- heatShield.position.y=bodyHeight/2+0.31;
- group.add(heatShield);
-
- // 3. Kokpit
- const cockpitGeo=new THREE.SphereGeometry(
-  0.06, 16, 12, 0, Math.PI*2, 0, Math.PI/2
- );
- const cockpit=new THREE.Mesh(cockpitGeo, glassMat);
- cockpit.position.y=bodyHeight/2-0.05;
- cockpit.position.z=bodyRadius*0.8;
- cockpit.rotation.x=Math.PI/2;
- group.add(cockpit);
-
- // 4. Grid fins (4 ta)
- const finGeo=new THREE.BoxGeometry(0.04, 0.22, 0.16);
- for(let i=0;i<4;i++){
-  const fin=new THREE.Mesh(finGeo, darkMetalMat);
-  const ang=(i/4)*Math.PI*2 + Math.PI/4;
-  fin.position.set(
-   Math.cos(ang)*bodyRadius*0.95,
-   -bodyHeight/2+0.15,
-   Math.sin(ang)*bodyRadius*0.95
-  );
-  fin.rotation.y=-ang;
-  fin.castShadow=true;
-  group.add(fin);
+// Ustun atrofidagi daraxt ildizlari (±2 masofada)
+function nearbyTrees(wx,wz){
+ const list=[];
+ for(let dx=-2;dx<=2;dx++){
+  for(let dz=-2;dz<=2;dz++){
+   const tx=wx-dx,tz=wz-dz;
+   if(!isTree(tx,tz))continue;
+   list.push({dx,dz,th:terrainHeight(tx,tz)});
+  }
  }
-
- // 5. Yon qanotlar (2 ta)
- const wingGeo=new THREE.BoxGeometry(0.08, 0.35, 0.28);
- for(let i=0;i<2;i++){
-  const wing=new THREE.Mesh(wingGeo, steelMat);
-  const ang=i*Math.PI;
-  wing.position.set(
-   Math.cos(ang)*(bodyRadius*1.1),
-   -bodyHeight/2+0.05,
-   Math.sin(ang)*(bodyRadius*1.1)
-  );
-  wing.rotation.y=-ang;
-  wing.castShadow=true;
-  group.add(wing);
- }
-
- // 6. Dvigatellar (3 ta)
- const nozzleGeo=new THREE.CylinderGeometry(0.05, 0.07, 0.12, 16, 1);
-
- const centerNozzle=new THREE.Mesh(nozzleGeo, nozzleMat);
- centerNozzle.position.y=-bodyHeight/2-0.06;
- centerNozzle.castShadow=true;
- group.add(centerNozzle);
-
- const sideNozzle1=new THREE.Mesh(nozzleGeo, nozzleMat);
- sideNozzle1.position.set(0.1, -bodyHeight/2-0.06, 0);
- sideNozzle1.castShadow=true;
- group.add(sideNozzle1);
-
- const sideNozzle2=new THREE.Mesh(nozzleGeo, nozzleMat);
- sideNozzle2.position.set(-0.1, -bodyHeight/2-0.06, 0);
- sideNozzle2.castShadow=true;
- group.add(sideNozzle2);
-
- // 7. Yonilg'i baklari
- const tankGeo=new THREE.CylinderGeometry(0.03, 0.03, 0.15, 8);
- for(let i=0;i<2;i++){
-  const tank=new THREE.Mesh(tankGeo, darkMetalMat);
-  const ang=i*Math.PI;
-  tank.position.set(
-   Math.cos(ang)*bodyRadius*1.15,
-   -bodyHeight/2+0.3,
-   Math.sin(ang)*bodyRadius*1.15
-  );
-  group.add(tank);
- }
-
- // 8. Navigatsiya chiroqlari
- const navGreen=new THREE.Mesh(
-  new THREE.SphereGeometry(0.02, 8, 8),
-  greenGlowMat
- );
- navGreen.position.set(bodyRadius*1.05, -bodyHeight/2+0.25, 0);
- group.add(navGreen);
-
- const navRed=new THREE.Mesh(
-  new THREE.SphereGeometry(0.02, 8, 8),
-  redGlowMat
- );
- navRed.position.set(-bodyRadius*1.05, -bodyHeight/2+0.25, 0);
- group.add(navRed);
-
- const navBlue=new THREE.Mesh(
-  new THREE.SphereGeometry(0.025, 8, 8),
-  blueGlowMat
- );
- navBlue.position.y=bodyHeight/2+0.08;
- group.add(navBlue);
-
- // 9. Antenna
- const antennaGeo=new THREE.CylinderGeometry(0.008, 0.008, 0.15, 6);
- const antenna=new THREE.Mesh(antennaGeo, darkMetalMat);
- antenna.position.set(bodyRadius*0.3, bodyHeight/2+0.15, 0);
- group.add(antenna);
-
- const antennaTip=new THREE.Mesh(
-  new THREE.SphereGeometry(0.015, 6, 6),
-  blueGlowMat
- );
- antennaTip.position.set(bodyRadius*0.3, bodyHeight/2+0.23, 0);
- group.add(antennaTip);
-
- // 10. Yon panellar
- for(let i=0;i<3;i++){
-  const panelGeo=new THREE.BoxGeometry(0.06, 0.04, 0.02);
-  const panel=new THREE.Mesh(panelGeo, darkMetalMat);
-  panel.position.set(
-   bodyRadius*0.9,
-   bodyHeight/2-0.15-i*0.15,
-   0.05
-  );
-  panel.rotation.y=-0.3;
-  group.add(panel);
- }
-
- // 11. Alanga
- const flameGroup=new THREE.Group();
- group.add(flameGroup);
-
- const flameGeo=new THREE.ConeGeometry(0.08, 0.4, 12);
- const flameMat=new THREE.MeshBasicMaterial({
-  color:0xff8833,
-  transparent:true,
-  opacity:0.85,
-  blending:THREE.AdditiveBlending,
-  depthWrite:false
- });
-
- const flame=new THREE.Mesh(flameGeo, flameMat);
- flame.position.y=-bodyHeight/2-0.26;
- flame.rotation.x=Math.PI;
- flameGroup.add(flame);
-
- const innerFlame=new THREE.Mesh(
-  new THREE.ConeGeometry(0.04, 0.25, 12),
-  new THREE.MeshBasicMaterial({
-   color:0xffffff,
-   transparent:true,
-   opacity:0.9,
-   blending:THREE.AdditiveBlending,
-   depthWrite:false
-  })
- );
- innerFlame.position.y=-bodyHeight/2-0.2;
- innerFlame.rotation.x=Math.PI;
- flameGroup.add(innerFlame);
-
- flameGroup.visible=false;
- group.userData.flameGroup=flameGroup;
-
- // 12. O'lcham va pozitsiya
- group.scale.setScalar(2.5);
- group.position.set(x+0.5, y+0.5, z+0.5);
-
- scene.add(group);
- shipBlockMeshes.set(k, group);
+ return list;
 }
 
-function removeShipBlockModel(x,y,z){
- const k=x+","+y+","+z;
- const mesh=shipBlockMeshes.get(k);
- if(!mesh)return;
+// Daraxtning shu nuqtadagi bloki (dunyo.js dagi treeBlockId bilan bir xil)
+function treeLocal(dx,y,dz,th){
+ const top=th+4;
+ const d=Math.abs(dx)+Math.abs(dz);
 
- scene.remove(mesh);
+ if(dx===0&&dz===0&&y>th&&y<=top)return 5;
 
- mesh.traverse(obj=>{
-  if(obj.geometry)obj.geometry.dispose();
-  if(obj.material){
-   if(Array.isArray(obj.material)){
-    obj.material.forEach(m=>m.dispose());
-   }else{
-    obj.material.dispose();
+ const dy=y-top;
+ if(dy>=-1&&dy<=1&&d<=2)return 6;
+ if(dy===2&&d<=1)return 6;
+ return 0;
+}
+
+// Ustundagi bitta blok (generatedBlock bilan bir xil tartib)
+function columnBlock(y,h,trees){
+ if(y<0||y>=H)return 0;
+ if(y<=h)return columnId(y,h);
+ if(y<=SEA_LEVEL)return WATER;
+
+ for(let i=0;i<trees.length;i++){
+  const t=trees[i];
+  const id=treeLocal(t.dx,y,t.dz,t.th);
+  if(id)return id;
+ }
+ return 0;
+}
+
+// Standart Yer generatori: butun chunk
+function defaultChunkData(cx,cz){
+ const data=new Uint8Array(W*H*D);
+ const ox=cx*W,oz=cz*D;
+
+ for(let x=0;x<W;x++){
+  for(let z=0;z<D;z++){
+   const wx=ox+x,wz=oz+z;
+   const h=terrainHeight(wx,wz);
+   const trees=nearbyTrees(wx,wz);
+
+   for(let y=0;y<H;y++){
+    data[index(x,y,z)]=columnBlock(y,h,trees);
    }
   }
- });
-
- shipBlockMeshes.delete(k);
-}
-
-// ====================================
-// Blok qo'yish
-// ====================================
-
-function setBlock(x,y,z,id){
- if(y<0||y>=H)return;
-
- const cx=floorDiv(x,W);
- const cz=floorDiv(z,D);
-
- createChunk(cx,cz);
-
- const c=getChunk(cx,cz);
-
- if(id===10){
-  removeShipBlockModel(x,y,z);
-  c.data[index(mod(x,W),y,mod(z,D))]=0;
-  addEdit(x,y,z,10);
-  createShipBlockModel(x,y,z);
- }else{
-  removeShipBlockModel(x,y,z);
-  c.data[index(mod(x,W),y,mod(z,D))]=id;
-  addEdit(x,y,z,id);
  }
-
- rebuildAround(cx,cz);
+ return data;
 }
 
-function rebuildAround(cx,cz){
- const list=[
-  [cx,cz],[cx+1,cz],[cx-1,cz],
-  [cx,cz+1],[cx,cz-1]
- ];
+// Saqlangan o'zgarishlarni chunkka qo'llash
+function applyEditsToChunk(data,cx,cz){
+ for(const k in edits){
+  const p=k.split(",");
+  const x=Number(p[0]),y=Number(p[1]),z=Number(p[2]);
 
- for(const a of list){
-  const c=getChunk(a[0],a[1]);
-  if(c)buildMesh(c);
+  if(floorDiv(x,W)===cx&&floorDiv(z,D)===cz){
+   data[index(mod(x,W),y,mod(z,D))]=edits[k];
+  }
  }
 }
 
+function buildChunkData(cx,cz){
+ const data=worldGen.fill?worldGen.fill(cx,cz):defaultChunkData(cx,cz);
+ applyEditsToChunk(data,cx,cz);
+ return data;
+}
+
 // ====================================
-// Yuz ta'riflari
+// MESH (teksturali, soyali, suv alohida)
 // ====================================
 
 const FACES=[
@@ -386,16 +176,22 @@ const FACES=[
 ].map((f,fi)=>{
  const ax=f.n.findIndex(c=>c!==0);
  let a,b;
- if(ax===1){a=0;b=2;}
- else{a=ax===0?2:0;b=1;}
+ if(ax===1){
+  a=0;b=2;
+ }else{
+  a=ax===0?2:0;
+  b=1;
+ }
  return {...f,index:fi,a,b};
 });
 
+// Qattiq blokmi (AO hisobi uchun)
 function sampleSolid(chunk,p){
  const id=chunkBlock(chunk,p[0],p[1],p[2]);
  return (id!==0&&id!==WATER)?1:0;
 }
 
+// Burchak soyasi (0..3)
 function aoValue(chunk,x,y,z,f,v){
  const sa=v[f.a]===1?1:-1;
  const sb=v[f.b]===1?1:-1;
@@ -425,10 +221,6 @@ function disposeMeshes(chunk){
   chunk.water=null;
  }
 }
-
-// ====================================
-// Chunk mesh qurish
-// ====================================
 
 function buildMesh(chunk){
  disposeMeshes(chunk);
@@ -474,6 +266,7 @@ function buildMesh(chunk){
     const id=chunk.data[index(x,y,z)];
     if(!id)continue;
 
+    // Suv: alohida, yarim shaffof mesh
     if(id===WATER){
      const surf=chunkBlock(chunk,x,y+1,z)===WATER?1:0.85;
 
@@ -485,6 +278,7 @@ function buildMesh(chunk){
      continue;
     }
 
+    // Qattiq blok
     for(const f of FACES){
      const nb=chunkBlock(chunk,x+f.n[0],y+f.n[1],z+f.n[2]);
      if(nb!==0&&nb!==WATER)continue;
@@ -515,146 +309,162 @@ function buildMesh(chunk){
 }
 
 // ====================================
-// Yangi chunk yaratish
+// CHUNK YARATISH / BLOK O'ZGARTIRISH
 // ====================================
 
 function createChunk(cx,cz){
  const k=key(cx,cz);
- if(chunks.has(k))return;
+ const existing=chunks.get(k);
+ if(existing)return existing;
 
  const chunk={
   cx,cz,
-  data:new Uint8Array(W*H*D),
+  data:buildChunkData(cx,cz),
   mesh:null,
   water:null
  };
 
- for(let x=0;x<W;x++){
-  for(let z=0;z<D;z++){
-   const wx=cx*W+x;
-   const wz=cz*D+z;
-   const h=terrainHeight(wx,wz);
-
-   for(let y=0;y<=h;y++){
-    chunk.data[index(x,y,z)]=columnId(y,h);
-   }
-
-   for(let y=h+1;y<=SEA_LEVEL&&y<H;y++){
-    chunk.data[index(x,y,z)]=WATER;
-   }
-  }
- }
-
- for(let x=-2;x<W+2;x++){
-  for(let z=-2;z<D+2;z++){
-   const wx=cx*W+x;
-   const wz=cz*D+z;
-   if(!isTree(wx,wz))continue;
-
-   const th=terrainHeight(wx,wz);
-   const top=th+4;
-
-   for(let y=th+1;y<=top;y++){
-    if(x>=0&&x<W&&z>=0&&z<D&&y>=0&&y<H){
-     chunk.data[index(x,y,z)]=5;
-    }
-   }
-
-   for(let dx=-2;dx<=2;dx++){
-    for(let dz=-2;dz<=2;dz++){
-     const d=Math.abs(dx)+Math.abs(dz);
-     const lx=x+dx,lz=z+dz;
-     if(lx<0||lx>=W||lz<0||lz>=D)continue;
-
-     for(let dy=-1;dy<=2;dy++){
-      const ok=(dy<=1&&d<=2)||(dy===2&&d<=1);
-      if(!ok)continue;
-
-      const ly=top+dy;
-      if(ly<0||ly>=H)continue;
-
-      const p=index(lx,ly,lz);
-      if(chunk.data[p]===0)chunk.data[p]=6;
-     }
-    }
-   }
-  }
- }
-
- const ec=editsByChunk[k];
- if(ec){
-  for(const ek in ec){
-   const p=ek.split(",").map(Number);
-
-   if(ec[ek]===10){
-    chunk.data[index(mod(p[0],W),p[1],mod(p[2],D))]=0;
-   }else{
-    chunk.data[index(mod(p[0],W),p[1],mod(p[2],D))]=ec[ek];
-   }
-  }
- }
-
  chunks.set(k,chunk);
  buildMesh(chunk);
+ return chunk;
+}
 
- if(ec){
-  for(const ek in ec){
-   if(ec[ek]===10){
-    const p=ek.split(",").map(Number);
-    createShipBlockModel(p[0],p[1],p[2]);
-   }
+// Blok chegarasiga yaqin bo'lsa, qo'shni chunklar ham qayta chiziladi
+function refreshNeighbors(x,z){
+ const lx=mod(x,W),lz=mod(z,D);
+ const nearX=lx<=1||lx>=W-2;
+ const nearZ=lz<=1||lz>=D-2;
+ if(!nearX&&!nearZ)return;
+
+ const cx=floorDiv(x,W),cz=floorDiv(z,D);
+
+ for(let ox=-1;ox<=1;ox++){
+  for(let oz=-1;oz<=1;oz++){
+   if(ox===0&&oz===0)continue;
+   if(ox!==0&&!nearX)continue;
+   if(oz!==0&&!nearZ)continue;
+
+   const c=getChunk(cx+ox,cz+oz);
+   if(c)buildMesh(c);
   }
  }
 }
 
+// O'zgarishni saqlash (saqlash.js ham shu funksiyani ishlatadi)
+function addEdit(x,y,z,id){
+ if(y<0||y>=H)return;
+
+ edits[x+","+y+","+z]=id;
+
+ const chunk=getChunk(floorDiv(x,W),floorDiv(z,D));
+ if(!chunk)return;
+
+ chunk.data[index(mod(x,W),y,mod(z,D))]=id;
+ buildMesh(chunk);
+ refreshNeighbors(x,z);
+}
+
+// Blokni sindirish yoki qo'yish (interfeys.js ishlatadi)
+function setBlock(x,y,z,id){
+ addEdit(x,y,z,id);
+}
+
 // ====================================
-// Dunyoni yuklash
+// YUKLASH VA O'CHIRISH
 // ====================================
 
+function unloadFarChunks(pcx,pcz){
+ for(const [k,c] of chunks){
+  if(Math.abs(c.cx-pcx)>CHUNK_RADIUS+1||
+     Math.abs(c.cz-pcz)>CHUNK_RADIUS+1){
+   disposeMeshes(c);
+   chunks.delete(k);
+  }
+ }
+}
+
+// Atrofdagi yetishmayotgan chunklarni navbatga qo'yish (yaqinidan boshlab)
+function enqueueAround(pcx,pcz){
+ buildQueue.length=0;
+
+ for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++){
+  for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){
+   const cx=pcx+dx,cz=pcz+dz;
+   if(!chunks.has(key(cx,cz))){
+    buildQueue.push({cx,cz,d:dx*dx+dz*dz});
+   }
+  }
+ }
+
+ buildQueue.sort((a,b)=>a.d-b.d);
+}
+
+// Navbatdan bir nechta chunk yaratish
+function processQueue(limit){
+ let built=0;
+
+ while(buildQueue.length>0&&built<limit){
+  const q=buildQueue.shift();
+
+  // Oyinchi uzoqlashgan bo'lsa, bu chunk kerak emas
+  if(Math.abs(q.cx-lastCX)>CHUNK_RADIUS||
+     Math.abs(q.cz-lastCZ)>CHUNK_RADIUS)continue;
+
+  if(chunks.has(key(q.cx,q.cz)))continue;
+
+  createChunk(q.cx,q.cz);
+  built++;
+ }
+}
+
+// Har kadrda chaqiriladi
 function updateWorld(){
- const cx=floorDiv(Math.floor(player.x),W);
- const cz=floorDiv(Math.floor(player.z),D);
+ const pcx=floorDiv(Math.floor(player.x),W);
+ const pcz=floorDiv(Math.floor(player.z),D);
 
- if(cx!==lastCX||cz!==lastCZ){
-  lastCX=cx;
-  lastCZ=cz;
+ if(pcx!==lastCX||pcz!==lastCZ){
+  lastCX=pcx;
+  lastCZ=pcz;
 
-  for(const [k,c] of chunks){
-   if(Math.abs(c.cx-cx)>CHUNK_RADIUS+1 ||
-      Math.abs(c.cz-cz)>CHUNK_RADIUS+1){
-    disposeMeshes(c);
-    chunks.delete(k);
-   }
-  }
+  unloadFarChunks(pcx,pcz);
+  enqueueAround(pcx,pcz);
 
-  for(const [k,mesh] of shipBlockMeshes){
-   if(typeof shipRide!=="undefined" && shipRide.active && shipRide.ref===mesh){
-    continue;
-   }
-
-   const p=k.split(",").map(Number);
-   const scx=floorDiv(p[0],W);
-   const scz=floorDiv(p[2],D);
-   if(Math.abs(scx-cx)>CHUNK_RADIUS+2 ||
-      Math.abs(scz-cz)>CHUNK_RADIUS+2){
-    removeShipBlockModel(p[0],p[1],p[2]);
+  // Oyinchi atrofidagi 3x3 chunk darhol tayyor bo'ladi
+  for(let dx=-1;dx<=1;dx++){
+   for(let dz=-1;dz<=1;dz++){
+    createChunk(pcx+dx,pcz+dz);
    }
   }
  }
 
- let budget=3;
- for(let r=0;r<=CHUNK_RADIUS&&budget>0;r++){
-  for(let dx=-r;dx<=r&&budget>0;dx++){
-   for(let dz=-r;dz<=r&&budget>0;dz++){
-    if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
-    const k=key(cx+dx,cz+dz);
-    if(chunks.has(k))continue;
-    createChunk(cx+dx,cz+dz);
-    budget--;
-   }
-  }
- }
+ processQueue(MAX_BUILDS_PER_FRAME);
+}
 
- document.getElementById("status").textContent=
- "Hududlar: "+chunks.size;
+// ====================================
+// DUNYO GENERATORINI ALMASHTIRISH
+// (sayyoralar uchun: Oy, Mars va boshqalar)
+// ====================================
+
+function disposeAllChunks(){
+ for(const [k,c] of chunks){
+  disposeMeshes(c);
+  chunks.delete(k);
+ }
+ buildQueue.length=0;
+ lastCX=NaN;
+ lastCZ=NaN;
+}
+
+// gen = { block(x,y,z), fill(cx,cz) }
+function setWorldGenerator(gen){
+ const nextPlanet=typeof PlanetSystems!=="undefined"
+  ?PlanetSystems.activeId:"earth";
+ editsByPlanet[activeEditsPlanet]=Object.assign({},edits);
+ activeEditsPlanet=nextPlanet;
+ for(const k in edits)delete edits[k];
+ Object.assign(edits,editsByPlanet[activeEditsPlanet]||{});
+ editsByPlanet[activeEditsPlanet]=Object.assign({},edits);
+ worldGen.block=gen.block||((x,y,z)=>generatedBlock(x,y,z));
+ worldGen.fill=gen.fill||null;
+ disposeAllChunks();
 }

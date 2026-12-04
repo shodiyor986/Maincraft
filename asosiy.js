@@ -1,382 +1,156 @@
-// ====================================
-// ASOSIY — sahna, kamera, renderer, o'yin sikli
-// + KOSMOSDA TUN (qora osmon, yulduzlar)
-// + SAYYORALAR STATSIONAR
-// + UY / KOSMOS SPAWN TEKSHIRUVI
-// ====================================
+// O'yin sahnasi, boshlash/pauza boshqaruvi va asosiy kadr sikli.
+"use strict";
 
-// ====================================
-// SAHNA
-// ====================================
+if (typeof THREE === "undefined") {
+ document.getElementById("status").textContent =
+  "Three.js yuklanmadi. Internet ulanishini tekshiring.";
+ throw new Error("Three.js yuklanmadi");
+}
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,42,78);
-
-const camera=new THREE.PerspectiveCamera(
- 75,innerWidth/innerHeight,0.1,20000
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(
+ 72, window.innerWidth / window.innerHeight, 0.1, 1200
 );
-
-const renderer=new THREE.WebGLRenderer({antialias:false});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(camera);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 
-// Yorug'lik
-scene.add(new THREE.HemisphereLight(0xffffff,0x68775b,2));
-
-const sun=new THREE.DirectionalLight(0xffffff,1.3);
-sun.position.set(50,80,30);
+const sun = new THREE.DirectionalLight(0xfff2d2, 1.2);
+sun.position.set(-80, 120, 60);
 scene.add(sun);
+const skyHemisphereLight=new THREE.HemisphereLight(0xe4f2ff,0x1b1d28,1.1);
+scene.add(skyHemisphereLight);
 
-// ====================================
-// KOSMOS YULDUZLARI
-// ====================================
-
-const starCount=3000;
-const starGeo=new THREE.BufferGeometry();
-const starPositions=new Float32Array(starCount*3);
-const starColors=new Float32Array(starCount*3);
-
-for(let i=0;i<starCount;i++){
- const i3=i*3;
- const r=1500+Math.random()*4000;
- const theta=Math.random()*Math.PI*2;
- const phi=Math.acos(2*Math.random()-1);
- starPositions[i3]  =r*Math.sin(phi)*Math.cos(theta);
- starPositions[i3+1]=r*Math.cos(phi);
- starPositions[i3+2]=r*Math.sin(phi)*Math.sin(theta);
-
- const c=Math.random();
- if(c<0.7){starColors[i3]=1;starColors[i3+1]=1;starColors[i3+2]=1;}
- else if(c<0.9){starColors[i3]=0.7;starColors[i3+1]=0.85;starColors[i3+2]=1;}
- else{starColors[i3]=1;starColors[i3+1]=0.95;starColors[i3+2]=0.7;}
+function updatePlanetEnvironment(profile) {
+ const sky = new THREE.Color(profile.sky);
+ scene.background.copy(sky);
+ if (!scene.fog) scene.fog = new THREE.Fog(sky, profile.fogNear, profile.fogFar);
+ scene.fog.color.set(profile.fog);
+ scene.fog.near = profile.fogNear;
+ scene.fog.far = profile.fogFar;
+ if (typeof applyPlanetWeather === "function") applyPlanetWeather(profile);
 }
 
-starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
-starGeo.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
-
-const starMat=new THREE.PointsMaterial({
- size:4,
- vertexColors:true,
- transparent:true,
- opacity:0,
- sizeAttenuation:true,
- blending:THREE.AdditiveBlending,
- depthWrite:false
-});
-
-const starField=new THREE.Points(starGeo, starMat);
-scene.add(starField);
-
-// ====================================
-// QO'SHIMCHA TUGMALAR — faylga saqlash/yuklash
-// ====================================
-
-const pausePanel=document.querySelector("#pause .panel");
-
-if(pausePanel && !document.getElementById("saveFile")){
- const wrap=document.createElement("div");
- wrap.style.marginTop="14px";
-
- const saveFileBtn=document.createElement("button");
- saveFileBtn.id="saveFile";
- saveFileBtn.textContent="📁 FAYLGA";
- saveFileBtn.style.background="#8b5a2b";
- saveFileBtn.style.padding="10px 16px";
- saveFileBtn.style.fontSize="14px";
-
- const loadFileBtn=document.createElement("button");
- loadFileBtn.id="loadFile";
- loadFileBtn.textContent="📂 FAYLDAN";
- loadFileBtn.style.background="#8b5a2b";
- loadFileBtn.style.padding="10px 16px";
- loadFileBtn.style.fontSize="14px";
- loadFileBtn.style.marginLeft="8px";
-
- wrap.appendChild(saveFileBtn);
- wrap.appendChild(loadFileBtn);
- pausePanel.appendChild(wrap);
+function updateStatus() {
+ const coords = document.getElementById("coords");
+ if (coords) {
+  coords.textContent = "X: " + Math.floor(player.x) +
+   " | Y: " + Math.floor(player.y) +
+   " | Z: " + Math.floor(player.z);
+ }
+ const status = document.getElementById("status");
+ if (status) {
+  status.textContent = shipRide.active
+   ? "Raketa: " + shipRide.phase.toUpperCase()
+   : (player.flying ? "Uchish rejimi" : "O‘yin davom etmoqda");
+ }
 }
 
-// ====================================
-// O'YIN BOSHLASH / PAUZA
-// ====================================
-
-const start=document.getElementById("start");
-const pause=document.getElementById("pause");
-
-function requestLock(){
- renderer.domElement.requestPointerLock();
-}
-
-document.getElementById("play").onclick=async ()=>{
- const savedData=await loadGame();
-
- if(savedData && savedData.player){
-  // Saqlangan pozitsiya qo'llanildi
-  // (uy yoki kosmos spawn — applyGameState da hal qilingan)
-  updateCamera();
- }else{
-  // Yangi o'yin — osmondan tushish
-  const s=findSpawn();
-  dropFromSky(s.x,s.z);
-  worldTime=0;
- }
-
- lastCX=NaN;
- lastCZ=NaN;
- for(const [k,c] of chunks){
-  disposeMeshes(c);
-  chunks.delete(k);
- }
-
- if(typeof shipBlockMeshes!=="undefined"){
-  for(const k of Array.from(shipBlockMeshes.keys())){
-   const p=k.split(",").map(Number);
-   removeShipBlockModel(p[0],p[1],p[2]);
-  }
- }
-
+function startNewGame() {
+ const profile = PlanetSystems.setActive("earth");
+ const spawn = PlanetSystems.getWorld("earth").findSpawn();
+ player.x = spawn.x;
+ player.z = spawn.z;
+ player.y = spawn.h + 2;
+ player.yaw = 0;
+ player.pitch = 0;
+ player.vy = 0;
+ player.grounded = false;
+ player.flying = false;
+ updatePlanetEnvironment(profile);
+ spawnRocket();
  updateWorld();
+ updateCamera();
+ if(typeof refreshHeldItems==="function")refreshHeldItems(true);
+}
 
- setFlying(false);
+async function beginGame() {
+ if (started) return;
+ started = true;
+ document.getElementById("start").style.display = "none";
+ renderer.domElement.requestPointerLock();
 
- started=true;
- start.style.display="none";
-
- if(!weatherState.loaded){
-  fetchRealWeather();
- }else{
-  applyWeatherToScene();
+ try {
+  const saved = await loadGame();
+  if (!saved) startNewGame();
+  else {
+   updatePlanetEnvironment(PlanetSystems.getActive());
+   if (!shipRide.ref) spawnRocket();
+   updateWorld();
+   updateCamera();
+  }
+  startAutoSave();
+ } catch (error) {
+  console.error("Saqlangan o'yinni yuklashda xatolik:", error);
+  showMessage("Saqlangan o‘yin yuklanmadi; yangi dunyo ochildi");
+  startNewGame();
  }
-
- startAutoSave();
-
- requestLock();
-};
-
-document.getElementById("resume").onclick=()=>{
- requestLock();
-};
-
-document.getElementById("save").onclick=saveGame;
-
-if(document.getElementById("saveFile")){
- document.getElementById("saveFile").onclick=saveToFileButton;
-}
-if(document.getElementById("loadFile")){
- document.getElementById("loadFile").onclick=loadFromFileButton;
+ if(typeof refreshHeldItems==="function")refreshHeldItems(true);
 }
 
-// ====================================
-// POINTER LOCK HOLATI
-// ====================================
+document.getElementById("play").addEventListener("click", beginGame);
+document.getElementById("resume").addEventListener("click", () => {
+ renderer.domElement.requestPointerLock();
+});
+document.getElementById("save").addEventListener("click", saveGame);
+document.getElementById("saveFile").addEventListener("click", saveToFileButton);
+document.getElementById("loadFile").addEventListener("click", loadFromFileButton);
 
-document.addEventListener("pointerlockchange",()=>{
- locked=document.pointerLockElement===renderer.domElement;
-
- if(locked){
-  pause.style.display="none";
-  start.style.display="none";
- }else if(started){
-  if(typeof blockMenuOpen!=="undefined" && blockMenuOpen){
-   pause.style.display="none";
-   return;
-  }
-
-  if(window.__menuClosing){
-   pause.style.display="none";
-   return;
-  }
-
-  pause.style.display="flex";
-
-  saveToIndexedDB();
-  saveToLocalStorage();
-  if(saveFileHandle)writeToSaveFile();
+renderer.domElement.addEventListener("click", () => {
+ if (started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
+});
+document.addEventListener("pointerlockchange", () => {
+ locked = document.pointerLockElement === renderer.domElement;
+ const pause = document.getElementById("pause");
+ if (started && !locked && !blockMenuOpen && !window.__menuClosing) {
+  pause.style.display = "flex";
+ } else {
+  pause.style.display = "none";
  }
 });
 
-// ====================================
-// KOSMOS EFFEKTI
-// ====================================
+window.addEventListener("resize", () => {
+ camera.aspect = window.innerWidth / window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-const SKY_DAY=new THREE.Color(0x87ceeb);
-const SKY_ATMO=new THREE.Color(0x1a2a4a);
-const SKY_SPACE=new THREE.Color(0x000000);
-
-function updateShipSky(dt){
- if(typeof shipRide==="undefined")return;
-
- if(!shipRide.active){
-  starMat.opacity=Math.max(0, starMat.opacity-dt*2);
-
-  if(typeof planetObjects!=="undefined"){
-   for(const po of planetObjects){
-    po.mesh.visible=false;
-   }
-  }
-  return;
- }
-
- const alt=shipRide.altitude;
-
- if(typeof planetObjects!=="undefined"){
-  for(const po of planetObjects){
-   po.mesh.visible=shipRide.phase==="space";
-  }
- }
-
- let targetColor;
- let starTarget=0;
- let fogNear=42, fogFar=78;
-
- if(alt<30){
-  targetColor=SKY_DAY.clone();
-  starTarget=0;
-  fogNear=42;
-  fogFar=78;
- }else if(alt<250){
-  const t=(alt-30)/220;
-  targetColor=SKY_DAY.clone().lerp(SKY_ATMO, t);
-  starTarget=t*0.3;
-  fogNear=42+t*500;
-  fogFar=78+t*900;
- }else{
-  const t=Math.min(1, (alt-250)/150);
-  targetColor=SKY_ATMO.clone().lerp(SKY_SPACE, t);
-  starTarget=1;
-  fogNear=1000+t*5000;
-  fogFar=5000+t*15000;
- }
-
- scene.background.lerp(targetColor, Math.min(1, dt*3));
- scene.fog.color.copy(scene.background);
- scene.fog.near+=(fogNear-scene.fog.near)*Math.min(1,dt*2);
- scene.fog.far+=(fogFar-scene.fog.far)*Math.min(1,dt*2);
-
- starMat.opacity+=(starTarget-starMat.opacity)*Math.min(1,dt*2);
-
- if(shipRide.ref){
-  starField.position.copy(shipRide.ref.position);
- }
-}
-
-// ====================================
-// SAYYORALAR — STATSIONAR
-// ====================================
-
-function updatePlanets(dt){
- if(typeof planetObjects==="undefined")return;
-
- for(const po of planetObjects){
-  if(!po.planet.isStar){
-   po.mesh.rotation.y+=dt*0.03;
-  }
- }
-}
-
-// ====================================
-// O'YIN SIKLI
-// ====================================
-
-let last=performance.now();
-let frame=0;
-let planetsCreated=false;
-
-function animate(now){
+let previousFrame = performance.now();
+function animate(now) {
  requestAnimationFrame(animate);
+ const dt = Math.min((now - previousFrame) / 1000, 0.05);
+ previousFrame = now;
 
- const dt=Math.min((now-last)/1000,0.05);
- last=now;
-
- if(started){
-  if(!planetsCreated && typeof createPlanetObjects==="function"){
-   createPlanetObjects();
-   planetsCreated=true;
-  }
-
-  updateWorld();
-
-  const menuOpen=(typeof blockMenuOpen!=="undefined") && blockMenuOpen;
-
-  if(!menuOpen){
+ if (started) {
+  if (shipRide.active) {
+   updateRocket(dt);
+  } else {
    updatePlayer(dt);
    updateCamera();
-   findTarget();
+   updateRocket(dt);
   }
-
-  // Kosmosda updateSky() chaqirilmaydi — tun saqlanadi
-  const inSpace=(typeof shipRide!=="undefined" &&
-                 shipRide.active &&
-                 shipRide.phase==="space");
-
-  if(!inSpace){
-   updateSky(dt);
-  }else{
-   sun.intensity=1.2;
-  }
-
-  updatePrecipParticles(dt);
-  updateCloudParticles(dt);
-  updateShipSky(dt);
-  updatePlanets(dt);
-
-  if(typeof updateShipHint==="function")updateShipHint();
-
-  const headInWater=getBlock(
-   Math.floor(player.x),
-   Math.floor(player.y+1.62),
-   Math.floor(player.z)
-  )===WATER;
-
-  if(headInWater && !inSpace){
-   scene.fog.color.set(0x1b4a8a);
-   scene.fog.near=1;
-   scene.fog.far=18;
-   scene.background.set(0x1b4a8a);
-  }
-
-  waterMaterial.opacity=0.66+0.06*Math.sin(now/700);
-
-  frame++;
-  if(frame%8===0){
-   document.getElementById("coords").textContent=
-    "X: "+Math.floor(player.x)+
-    " | Y: "+Math.floor(player.y)+
-    " | Z: "+Math.floor(player.z);
-
-   document.getElementById("status").textContent=
-    "Hududlar: "+chunks.size+
-    " | "+BLOCKS[inventory[selected]].name;
-  }
+  updateWorld();
+  updateSky(dt);
+  if (typeof updateWeatherEffects === "function") updateWeatherEffects(dt);
+  if (typeof updateMiniMap === "function") updateMiniMap(now);
+  if (typeof updateShipHint === "function") updateShipHint();
+  updateStatus();
+  if(typeof updateGameParticles==="function")updateGameParticles(dt);
+  if(typeof updateHeldItems==="function")updateHeldItems(dt);
  }
 
- renderer.render(scene,camera);
+ if (typeof spaceScene !== "undefined") spaceScene.update(dt);
+ renderer.render(scene, camera);
 }
 
-// ====================================
-// OYNA O'LCHAMI
-// ====================================
-
-window.addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
-
-// ====================================
-// BOSHLANG'ICH JOY
-// ====================================
-
-const initialSpawn=findSpawn();
-dropFromSky(initialSpawn.x,initialSpawn.z);
-worldTime=0;
-
-// ====================================
-// ANIMATSIYANI BOSHLASH
-// ====================================
-
+PlanetSystems.setActive("earth");
+updatePlanetEnvironment(PlanetSystems.getActive());
 requestAnimationFrame(animate);
+
+fetchRealWeather();

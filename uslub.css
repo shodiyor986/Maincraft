@@ -8,15 +8,81 @@ canvas{display:block}
 
 #top{
  position:fixed;top:12px;left:12px;z-index:5;
- color:white;background:#0009;padding:12px;
- border-radius:9px;font-size:13px;line-height:1.8
+ width:138px;color:white;background:rgba(7,13,22,.76);padding:8px;
+ border:1px solid rgba(255,255,255,.14);border-radius:10px;
+ box-shadow:0 5px 16px #0005;backdrop-filter:blur(7px);
+ font-size:10px;line-height:1.45
 }
+#top.map-expanded{
+ z-index:31;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(92vw,680px);max-height:92vh;overflow:auto;
+ padding:18px;background:rgba(7,13,22,.95);
+ border-color:#dbeaff55;box-shadow:0 20px 70px #000b
+}
+#planet-name{
+ display:block;margin:0 0 5px;font-size:12px;font-weight:bold;
+ text-align:center
+}
+#map-distance{
+ display:none;margin:0 0 6px;padding:5px 4px;
+ text-align:center;color:#ffe7a0;background:#fff3bd18;
+ border:1px solid #ffe7a044;border-radius:6px;
+ font-size:9px;font-weight:bold;line-height:1.35
+}
+#top.space-map #map-distance{display:block}
+#top.map-expanded #map-distance{font-size:13px}
+#world-map{
+ display:block;width:100px;height:100px;margin:0 auto 5px;
+ border:1px solid #ffffff45;border-radius:50%;
+ background:#111a26;image-rendering:pixelated
+}
+#top.map-expanded #world-map{
+ width:min(68vmin,520px);height:min(68vmin,520px);
+ margin:8px auto 12px
+}
+#map-backdrop{
+ display:none;position:fixed;inset:0;z-index:30;
+ background:rgba(0,0,0,.68);backdrop-filter:blur(3px)
+}
+#map-backdrop.open{display:block}
+#top.map-expanded #planet-name{font-size:18px}
+#top.map-expanded #map-hints{font-size:13px}
+#top.map-expanded #map-legend{font-size:11px}
+#map-legend{
+ display:flex;justify-content:space-between;gap:2px;
+ font-size:7px;color:#dce7f1
+}
+#map-legend span{display:flex;align-items:center;gap:2px}
+.map-key{display:inline-block;width:6px;height:6px;border-radius:2px}
+.map-water{background:#318bd1}
+.map-mountain{background:#b4bec8}
+.map-land{background:#59a83c}
+#map-hints{
+ margin:4px 0;padding-top:4px;border-top:1px solid #ffffff24;
+ color:#d5e0eb;font-size:8px;line-height:1.35
+}
+#map-flight{
+ display:none;margin:4px 0 2px;padding:5px 6px;
+ color:#e7f2ff;background:#ffffff0d;border-radius:6px;
+ font-size:8px;line-height:1.4
+}
+#map-flight.active{display:block}
+#coords,#status{display:block;overflow-wrap:anywhere}
 
 #help{
- position:fixed;right:12px;top:12px;z-index:5;
- background:#0009;color:white;padding:12px;
- border-radius:9px;font-size:12px;line-height:1.8
+ position:fixed;right:12px;top:12px;z-index:8;
+ width:min(236px,calc(100vw - 24px));
+ max-height:calc(100vh - 24px);overflow:auto;
+ color:#f3f7fc;padding:13px 15px;
+ background:rgba(18,29,44,.53);
+ border:1px solid rgba(223,239,255,.24);border-radius:14px;
+ box-shadow:0 12px 34px #0005,inset 0 1px 0 #ffffff20;
+ backdrop-filter:blur(14px) saturate(135%);
+ -webkit-backdrop-filter:blur(14px) saturate(135%);
+ font-size:11px;line-height:1.6
 }
+#help.hidden{display:none}
+#help b{color:#bfe7ff}
 
 /* ====================================
    KOSMIK KEMA HAVOLASI
@@ -130,11 +196,15 @@ button:hover{background:#70c64d}
    ==================================== */
 
 #weather-info{
- position:fixed;bottom:20px;left:12px;z-index:5;
- color:white;background:#0009;padding:8px 12px;
- border-radius:8px;font-size:12px;line-height:1.6;
- max-width:240px
+ position:fixed;top:260px;bottom:auto;left:12px;z-index:5;
+ color:#f3f7fb;background:rgba(7,13,22,.82);padding:8px 11px;
+ border:1px solid rgba(255,255,255,.15);border-radius:10px;
+ box-shadow:0 5px 18px #0005;backdrop-filter:blur(8px);
+ font-size:11px;line-height:1.45;max-width:215px
 }
+#weather-status{font-size:12px;font-weight:bold;color:#dff0ff}
+#weather-location{font-size:9px;color:#c1cedb;overflow-wrap:anywhere}
+#cloud-status,#time-status{white-space:nowrap}
 
 /* ====================================
    UCHISH INDIKATORI (PASTKI O'NG)
@@ -183,6 +253,29 @@ button:hover{background:#70c64d}
  color:#b0c4d4;
  text-align:center;
  line-height:1.5;
+}
+
+#block-menu-search{
+ display:block;width:min(420px,100%);margin:0 auto 10px;
+ padding:9px 12px;border:1px solid #607890;border-radius:8px;
+ background:#111a24;color:#eef6ff;font-size:12px
+}
+#block-menu-categories{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
+ margin:0 0 14px
+}
+#block-menu-categories button{
+ width:auto;margin:0;padding:6px 10px;border-radius:999px;
+ background:#26394a;border:1px solid #4c667d;font-size:10px
+}
+#block-menu-categories button.active{
+ background:#3f7650;border-color:#8ce36c;color:white
+}
+.game-item-icon{
+ display:flex;width:40px;height:40px;align-items:center;justify-content:center;
+ border:1px solid #5b6f82;border-radius:8px;
+ background:linear-gradient(145deg,#43566a,#263444);
+ color:#fff;font-size:23px;line-height:1;margin-bottom:6px
 }
 
 #block-menu-grid{
@@ -278,10 +371,18 @@ button:hover{background:#70c64d}
    ==================================== */
 
 @media(max-width:600px){
- #help{display:none}
+ #help{right:10px;top:10px;width:min(210px,calc(100vw - 20px));font-size:10px}
  .slot{width:37px;height:43px}
  .icon{width:26px;height:26px}
- #weather-info{display:none}
+ #top{width:128px;padding:7px}
+ #world-map{width:92px;height:92px}
+ #map-legend{font-size:6px}
+ #top.map-expanded{width:94vw;padding:12px}
+ #top.map-expanded #world-map{width:min(72vmin,420px);height:min(72vmin,420px)}
+ #map-planet-list{font-size:9px}
+ #weather-info{display:block;top:238px;bottom:auto;max-width:152px;padding:7px 8px;font-size:10px}
+ #weather-location{font-size:8px}
+ #cloud-status,#time-status{white-space:normal}
  #kos-link{font-size:11px;padding:8px 12px;}
  #ship-hint{font-size:12px;padding:8px 14px;bottom:120px;}
 

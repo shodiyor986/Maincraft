@@ -3,21 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Infinite Minecraft 3D — Uchish + Real Ob-havo</title>
+<title>Infinite Minecraft 3D — Kosmik sayohat</title>
 <link rel="stylesheet" href="uslub.css">
 </head>
 <body>
 
-<!-- Yuqori chap panel: koordinatalar va holat -->
+<!-- Yuqori chap panel: sayyora, koordinatalar va holat -->
 <div id="top">
- 🌍 INFINITE MINECRAFT 3D<br>
+ <span id="planet-name">🌍 Yer</span>
+ <div id="map-distance"></div>
+ <canvas id="world-map" width="72" height="72" aria-label="Atrof xaritasi"></canvas>
+ <div id="map-legend">
+  <span><i class="map-key map-water"></i>Suv</span>
+  <span><i class="map-key map-mountain"></i>Tog‘</span>
+  <span><i class="map-key map-land"></i>Quruqlik</span>
+ </div>
+ <div id="map-hints">Atrof xarita tayyorlanmoqda...</div>
+ <div id="map-flight"></div>
  <span id="coords">X: 0 | Y: 0 | Z: 0</span><br>
  <span id="status">Dunyo tayyorlanmoqda...</span>
 </div>
+<div id="map-backdrop"></div>
 
 <!-- Yuqori o'ng panel: boshqaruv yordami -->
 <div id="help">
  <b>BOSHQARUV</b><br>
+ <b>H — panelni yashirish / ko‘rsatish</b><br>
+ <b>G — xaritani katta ochish / yopish</b><br>
  W A S D — yurish<br>
  SPACE — sakrash / suzish<br>
  SHIFT — tez yurish<br>
@@ -26,16 +38,23 @@
  O‘ng tugma — qo‘yish<br>
  1–9 — blok tanlash<br>
  <b>B — bloklar menyusi</b><br>
- <b>E — kemaga minish / tushish</b><br>
- <b>L — uchish (yuqoriga)</b><br>
- <b>K — uchish (pastga)</b><br>
- <b>F — uchish rejimini yoqish/o‘chirish</b><br>
- ESC — pauza
+ <b>F — uchish rejimi</b><br>
+ <b>L / K — yuqoriga / pastga uchish</b><br>
+ ESC — pauza<br>
+ <br>
+ <b>RAKETA</b><br>
+ E — minish / tushish<br>
+ Q — dvigatel (gaz)<br>
+ W / S — burunni egish<br>
+ A / D — burilish<br>
+ 1–8 — kosmosda sayyora tanlash<br>
+ J — chap/o‘ng qo‘l almashish
 </div>
 
 <!-- Pastki chap panel: ob-havo va vaqt -->
 <div id="weather-info">
  <div id="weather-status">🌤 Ob-havo yuklanmoqda...</div>
+ <div id="weather-location">📍 Joylashuv aniqlanmoqda...</div>
  <div id="cloud-status"></div>
  <div id="time-status"></div>
 </div>
@@ -43,40 +62,44 @@
 <!-- Pastki o'ng panel: uchish indikatori -->
 <div id="flight-indicator">🕊 UCHISH REJIMI</div>
 
-<!-- Kosmik kema sahifasiga havola -->
-<a href="kos.html" target="_blank" id="kos-link">🚀 KOSMIK KEMA</a>
-
-<!-- Kema minish ko'rsatmasi (HUD) -->
-<div id="ship-hint"></div>
-
-<!-- Nishon (crosshair) -->
+<!-- Nishon -->
 <div id="crosshair"></div>
 
-<!-- Inventar (hotbar) — JS tomonidan to'ldiriladi -->
+<!-- Inventar — JS tomonidan to'ldiriladi -->
 <div id="hotbar"></div>
 
-<!-- Xabar (message) -->
+<!-- Xabar -->
 <div id="message"></div>
 
-<!-- Bloklar menyusi (B tugmasi bilan ochiladi) -->
+<!-- Bloklar menyusi (B tugmasi) -->
 <div id="block-menu">
  <div class="block-menu-panel">
-  <h2>📦 BLOKLAR MENYUSI</h2>
+  <h2>📦 BLOKLAR VA INVENTAR MENYUSI</h2>
   <p class="block-menu-hint">
    Blokni sichqoncha bilan sudrab, pastdagi 1–9 slotga tashlang<br>
    yoki bosib tanlab, 1–9 raqamini bosing
   </p>
+   <input id="block-menu-search" type="search" placeholder="Blok, eshik, bolta, temir yo‘l..." aria-label="Qidirish">
+   <div id="block-menu-categories">
+    <button type="button" data-category="all" class="active">Hammasi</button>
+    <button type="button" data-category="block">Bloklar</button>
+    <button type="button" data-category="tool">Vositalar</button>
+    <button type="button" data-category="weapon">Qurollar</button>
+    <button type="button" data-category="transport">Transport</button>
+    <button type="button" data-category="effect">Effektlar</button>
+   </div>
   <div id="block-menu-grid"></div>
   <button id="block-menu-close">YOPISH (B / ESC)</button>
  </div>
 </div>
+<div id="map-backdrop"></div>
 
 <!-- Boshlash ekrani -->
 <div id="start" class="overlay">
  <div class="panel">
   <h1>⛏️ MINECRAFT 3D</h1>
   <p>Cheksiz dunyoga xush kelibsiz!</p>
-  <p>Tog‘lar, dengizlar, daryolar va real ob-havo.</p>
+  <p>Raketaga mining va boshqa sayyoralarni kashf eting.</p>
   <button id="play">O‘YINNI BOSHLASH</button>
  </div>
 </div>
@@ -98,15 +121,30 @@
 <!-- Three.js (CDN) -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
-<!-- Modul fayllar — yuklash tartibi muhim! -->
+<!-- Asos fayllar — yuklash tartibi muhim! -->
 <script src="sozlamalar.js"></script>
 <script src="shovqin.js"></script>
 <script src="tekstura.js"></script>
-<script src="dunyo.js"></script>
+
+<!-- Sayyoralar -->
+<script src="sayyoralar.js"></script>
+<script src="sayyora-yer.js"></script>
+<script src="sayyora-oy.js"></script>
+<script src="sayyora-mars.js"></script>
+<script src="sayyora-merkuriy.js"></script>
+<script src="sayyora-venera.js"></script>
+<script src="sayyora-yevropa.js"></script>
+<script src="sayyora-titan.js"></script>
+<script src="sayyora-pluton.js"></script>
+
+<!-- O'yin tizimlari -->
 <script src="hududlar.js"></script>
-<script src="oyinchi.js"></script>
-<script src="obhavo.js"></script>
-<script src="interfeys.js"></script>
+<script src="oyinchi.js?v=hands-20261204"></script>
+<script src="raketa.js?v=hands-20261204"></script>
+<script src="kosmos.js"></script>
+<script src="xarita.js"></script>
+<script src="obhavo.js?v=20261204-real-sky"></script>
+<script src="interfeys.js?v=interaction-20261204"></script>
 <script src="saqlash.js"></script>
 <script src="asosiy.js"></script>
 
