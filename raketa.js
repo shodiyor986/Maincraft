@@ -151,8 +151,8 @@ function updateRocket(dt) {
  if (dt <= 0) return;
 
  const step = Math.min(dt, 0.05);
- if (keys.KeyW) shipRide.pitch = Math.min(Math.PI / 2 - 0.04, shipRide.pitch + step * 0.8);
- if (keys.KeyS) shipRide.pitch = Math.max(-Math.PI / 2 + 0.04, shipRide.pitch - step * 0.8);
+ if (keys.KeyW) shipRide.pitch = Math.min(1.35, shipRide.pitch + step * 0.9);
+ if (keys.KeyS) shipRide.pitch = Math.max(-1.35, shipRide.pitch - step * 0.9);
  if (keys.KeyA) shipRide.yaw += step * 0.8;
  if (keys.KeyD) shipRide.yaw -= step * 0.8;
 
@@ -208,18 +208,16 @@ if (shipRide.thrusting&&!shipRide.autoLanding) {
  // Raketaning burilishi faqat boshqaruv yo'nalishiga mos; roll/propeller aylanishi yo'q.
  // Barqaror koordinata bazisi: raketa oldinga qaraydi, lekin o'z o'qi
  // atrofida aylanmaydi. Tik uchishda ham yonlama yo'nalish yaw orqali saqlanadi.
+ // Mahkamali koordinata bazisi: raketa oldinga qaraydi, roll/propeller aylanishi yo'q.
  const worldUp = new THREE.Vector3(0, 1, 0);
- const right = new THREE.Vector3(
-  Math.cos(shipRide.yaw), 0, Math.sin(shipRide.yaw)
- );
- right.addScaledVector(forward, -right.dot(forward));
- if (right.lengthSq() < 1e-8) {
-  right.set(1, 0, 0);
-  right.addScaledVector(forward, -right.dot(forward));
+ const right = new THREE.Vector3().crossVectors(forward, worldUp);
+ if (right.lengthSq() < 1e-6) {
+  right.set(Math.cos(shipRide.yaw), 0, Math.sin(shipRide.yaw));
+ } else {
+  right.normalize();
  }
- right.normalize();
- const back = new THREE.Vector3().crossVectors(right, forward).normalize();
- const rocketBasis = new THREE.Matrix4().makeBasis(right, forward, back);
+ const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+ const rocketBasis = new THREE.Matrix4().makeBasis(right, forward, up);
  shipRide.ref.quaternion.setFromRotationMatrix(rocketBasis);
  player.x = shipRide.position.x;
  player.y = shipRide.position.y;
