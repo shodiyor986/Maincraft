@@ -11,9 +11,9 @@
    {id:"saturn",name:"Saturn",orbit:108,size:6.2,speed:0.038,texture:"2k_saturn.jpg",ring:true,decorative:true},
    {id:"uranus",name:"Uran",orbit:132,size:4.1,speed:0.026,texture:"2k_uranus.jpg",decorative:true},
    {id:"neptune",name:"Neptun",orbit:155,size:4.0,speed:0.020,texture:"2k_neptune.jpg",decorative:true},
-   {id:"moon",name:"Oy",orbit:48,size:1.25,speed:0.13,texture:"2k_moon.jpg"},
-   {id:"europa",name:"Yevropa",orbit:87,size:1.45,speed:0.047,texture:"2k_moon.jpg"},
-   {id:"titan",name:"Titan",orbit:113,size:1.7,speed:0.034,texture:"2k_saturn.jpg"},
+   {id:"moon",name:"Oy",parent:"earth",orbit:6,size:1.25,speed:0.34,texture:"2k_moon.jpg"},
+   {id:"europa",name:"Yevropa",parent:"jupiter",orbit:9,size:1.45,speed:0.22,texture:"2k_moon.jpg"},
+   {id:"titan",name:"Titan",parent:"saturn",orbit:10,size:1.7,speed:0.16,texture:"2k_saturn.jpg"},
    {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.014,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg"}
   ];
   const textureLoader=new THREE.TextureLoader();
@@ -252,6 +252,7 @@ document.addEventListener("keydown", event => {
 });  function create() {
    if(group)return;
    group=new THREE.Group();
+   planetMeshes=new Map();
    const positions=new Float32Array(2600*3);
    for(let i=0;i<2600;i++){
     const o=i*3,u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=260+Math.random()*260;
@@ -266,21 +267,23 @@ document.addEventListener("keydown", event => {
    // Quyosh: yorqin sirt, toj nuri va markaziy yorug'lik
    const sunMaterial=new THREE.MeshBasicMaterial({color:0xffb12e});
    const sun=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),sunMaterial);
+   sun.position.copy(solarCenter);
    textureLoader.load(textureBase+"download/2k_sun.jpg",tex=>{tex.colorSpace=THREE.SRGBColorSpace;sunMaterial.map=tex;sunMaterial.color.set(0xffffff);sunMaterial.needsUpdate=true;},undefined,()=>{});
    sun.userData.isSun=true;group.add(sun);
    const sunLight=new THREE.PointLight(0xffe0a0,2.4,520,1.25);
-   sunLight.position.set(0,0,0);group.add(sunLight);
+   sunLight.position.copy(solarCenter);group.add(sunLight);
    const glowCanvas=document.createElement("canvas");glowCanvas.width=glowCanvas.height=128;
    const gc=glowCanvas.getContext("2d"),grad=gc.createRadialGradient(64,64,4,64,64,64);
    grad.addColorStop(0,"rgba(255,220,130,0.9)");grad.addColorStop(0.22,"rgba(255,150,40,0.38)");grad.addColorStop(1,"rgba(255,100,20,0)");
    gc.fillStyle=grad;gc.fillRect(0,0,128,128);
    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-   glow.scale.set(52,52,1);group.add(glow);
+   glow.scale.set(52,52,1);glow.position.copy(solarCenter);group.add(glow);
 
    const ringPositions=[];
    solarBodies.forEach(body=>{
     const orbitPoints=[];
-    for(let n=0;n<=180;n++){const a=n/180*Math.PI*2;orbitPoints.push(new THREE.Vector3(Math.cos(a)*body.orbit,0,Math.sin(a)*body.orbit));}
+    const orbitCenter=body.parent&&planetMeshes.get(body.parent)?planetMeshes.get(body.parent).position:solarCenter;
+    for(let n=0;n<=180;n++){const a=n/180*Math.PI*2;orbitPoints.push(orbitCenter.clone().add(new THREE.Vector3(Math.cos(a)*body.orbit,0,Math.sin(a)*body.orbit)));}
     const orbitGeo=new THREE.BufferGeometry().setFromPoints(orbitPoints);
     const orbitLine=new THREE.LineLoop(orbitGeo,new THREE.LineBasicMaterial({color:0x64748b,transparent:true,opacity:0.22}));
     group.add(orbitLine);
@@ -291,7 +294,7 @@ document.addEventListener("keydown", event => {
     sphere.userData.solarId=body.id;sphere.userData.orbit=body.orbit;
     sphere.userData.orbitSpeed=body.speed;sphere.userData.angle=Math.random()*Math.PI*2;
     sphere.userData.homeRadius=body.orbit;sphere.userData.decorative=!!body.decorative;
-    group.add(sphere);
+    group.add(sphere);planetMeshes.set(body.id,sphere);
     if(body.ring){
      const ringTexture=textureLoader.load(textureBase+"download/2k_saturn_ring_alpha.png",t=>{t.colorSpace=THREE.SRGBColorSpace;});
      ringTexture.wrapS=THREE.ClampToEdgeWrapping;
@@ -309,7 +312,8 @@ document.addEventListener("keydown", event => {
      cloudMesh.userData.cloudLayer=true;sphere.add(cloudMesh);
     }
     const a=sphere.userData.angle;
-    sphere.position.set(Math.cos(a)*body.orbit,0,Math.sin(a)*body.orbit);
+    const center=body.parent&&planetMeshes.get(body.parent)?planetMeshes.get(body.parent).position:solarCenter;
+    sphere.position.copy(center).add(new THREE.Vector3(Math.cos(a)*body.orbit,0,Math.sin(a)*body.orbit));
     planetHomePositions.set(body.id,sphere.position.clone());
    });
 
@@ -317,7 +321,7 @@ document.addEventListener("keydown", event => {
    const rockCount=900,rockPos=new Float32Array(rockCount*3),rockColors=new Float32Array(rockCount*3);
    for(let i=0;i<rockCount;i++){
     const a=Math.random()*Math.PI*2,r=67+Math.random()*8,h=(Math.random()-0.5)*2.2,o=i*3;
-    rockPos[o]=Math.cos(a)*r;rockPos[o+1]=h;rockPos[o+2]=Math.sin(a)*r;
+    rockPos[o]=solarCenter.x+Math.cos(a)*r;rockPos[o+1]=solarCenter.y+h;rockPos[o+2]=solarCenter.z+Math.sin(a)*r;
     const c=0.35+Math.random()*0.35;rockColors[o]=c;rockColors[o+1]=c*0.9;rockColors[o+2]=c*0.8;
    }
    const beltGeo=new THREE.BufferGeometry();
@@ -339,7 +343,10 @@ document.addEventListener("keydown", event => {
      if(transitTimer<=0){
       child.userData.angle+=child.userData.orbitSpeed*dt;
       const a=child.userData.angle,r=child.userData.homeRadius;
-      child.position.set(Math.cos(a)*r,Math.sin(a*0.43)*0.9,Math.sin(a)*r);
+      const body=solarBodies.find(item=>item.id===id);
+      const parent=body&&body.parent?planetMeshes.get(body.parent):null;
+      const center=parent?parent.position:solarCenter;
+      child.position.copy(center).add(new THREE.Vector3(Math.cos(a)*r,Math.sin(a*0.43)*0.9,Math.sin(a)*r));
       planetHomePositions.set(id,child.position.clone());
      }
      child.rotation.y+=dt*0.16;
