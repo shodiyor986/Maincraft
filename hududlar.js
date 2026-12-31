@@ -127,7 +127,7 @@ function columnBlock(y,h,trees){
 
 // Standart Yer generatori: butun chunk
 function defaultChunkData(cx,cz){
- const data=new Uint8Array(W*H*D);
+ const data=new Uint16Array(W*H*D);
  const ox=cx*W,oz=cz*D;
 
  for(let x=0;x<W;x++){
