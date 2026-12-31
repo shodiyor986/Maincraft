@@ -50,7 +50,7 @@
  canvas.addEventListener("pointerup",lookEnd);canvas.addEventListener("pointercancel",lookEnd);
  root.querySelectorAll("[data-key]").forEach(btn=>{
   const code=btn.dataset.key;
-  btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);setKey(code,true);});
+  btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);setKey(code,true);if(code==="Space")player.jumpBuffer=JUMP_BUFFER_TIME;if(code==="KeyE")window.dispatchEvent(new CustomEvent("player:interact"));if(code==="KeyF")toggleFlight();});
   const up=e=>{e.preventDefault();setKey(code,false);};
   btn.addEventListener("pointerup",up);btn.addEventListener("pointercancel",up);btn.addEventListener("lostpointercapture",()=>setKey(code,false));
  });
