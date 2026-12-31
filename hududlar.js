@@ -281,7 +281,7 @@ function buildMesh(chunk){
     // Qattiq blok
     for(const f of FACES){
      const nb=chunkBlock(chunk,x+f.n[0],y+f.n[1],z+f.n[2]);
-     if(nb!==0&&nb!==WATER)continue;
+     if(nb!==0&&nb!==WATER&&nb!==LAVA)continue;
      addFace(S,x,y,z,f,id,1,true);
     }
    }
