@@ -397,8 +397,15 @@ window.addEventListener("blur",()=>{
 document.addEventListener("mousemove",e=>{
  if(!locked)return;
 
+ // Raketada sichqoncha rul vazifasini bajaradi.
+ if(isPlayerInShip()){
+  shipRide.yaw-=e.movementX*MOUSE_SENS;
+  shipRide.pitch-=e.movementY*MOUSE_SENS;
+  shipRide.pitch=Math.max(-1.35,Math.min(1.35,shipRide.pitch));
+  return;
+ }
+
  player.yaw-=e.movementX*MOUSE_SENS;
  player.pitch-=e.movementY*MOUSE_SENS;
-
  player.pitch=Math.max(-PITCH_LIMIT,Math.min(PITCH_LIMIT,player.pitch));
 });
