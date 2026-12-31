@@ -61,25 +61,52 @@
  function attachCameraLook(){
   const gameCanvas=document.querySelector("canvas:not(#world-map)");
   if(!gameCanvas)return;
+  let touchStartX=0,touchStartY=0,touchMoved=false,touchStartedAt=0,touchHoldTimer=null,touchHoldActive=false,touchBreakInterval=null;
+  const sendTouchAction=button=>document.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button,clientX:innerWidth/2,clientY:innerHeight/2}));
+  const stopTouchMining=()=>{
+   if(touchHoldTimer){clearTimeout(touchHoldTimer);touchHoldTimer=null;}
+   if(touchBreakInterval){clearInterval(touchBreakInterval);touchBreakInterval=null;}
+  };
   gameCanvas.addEventListener("pointerdown",e=>{
    if(e.pointerType==="mouse"||lookId!==null)return;
-   lookId=e.pointerId;
-   lookX=e.clientX;lookY=e.clientY;
+   lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;
+   touchStartX=e.clientX;touchStartY=e.clientY;touchStartedAt=performance.now();
+   touchMoved=false;touchHoldActive=false;stopTouchMining();
+   touchHoldTimer=setTimeout(()=>{
+    if(lookId===e.pointerId&&!touchMoved){
+     touchHoldActive=true;sendTouchAction(0);
+     touchBreakInterval=setInterval(()=>sendTouchAction(0),240);
+    }
+   },420);
    try{gameCanvas.setPointerCapture(e.pointerId);}catch(_){}
    e.preventDefault();
   },{passive:false});
   gameCanvas.addEventListener("pointermove",e=>{
    if(e.pointerId!==lookId)return;
+   if(Math.hypot(e.clientX-touchStartX,e.clientY-touchStartY)>12){
+    touchMoved=true;if(!touchHoldActive)stopTouchMining();
+   }
    const dx=e.clientX-lookX,dy=e.clientY-lookY;
    lookX=e.clientX;lookY=e.clientY;
-   player.yaw-=dx*MOUSE_SENS*1.7;
-   player.pitch-=dy*MOUSE_SENS*1.7;
-   player.pitch=Math.max(-PITCH_LIMIT,Math.min(PITCH_LIMIT,player.pitch));
+   if(typeof shipRide!=="undefined"&&shipRide.active){
+    shipRide.yaw-=dx*MOUSE_SENS*1.7;
+    shipRide.pitch-=dy*MOUSE_SENS*1.7;
+    shipRide.pitch=Math.max(-1.35,Math.min(1.35,shipRide.pitch));
+   }else{
+    player.yaw-=dx*MOUSE_SENS*1.7;
+    player.pitch-=dy*MOUSE_SENS*1.7;
+    player.pitch=Math.max(-PITCH_LIMIT,Math.min(PITCH_LIMIT,player.pitch));
+   }
    e.preventDefault();
   },{passive:false});
-  const endLook=e=>{if(e.pointerId===lookId)lookId=null;};
+  const endLook=e=>{
+   if(e.pointerId!==lookId)return;
+   stopTouchMining();
+   if(!touchMoved&&!touchHoldActive&&performance.now()-touchStartedAt<420)sendTouchAction(2);
+   lookId=null;
+  };
   gameCanvas.addEventListener("pointerup",endLook);
-  gameCanvas.addEventListener("pointercancel",endLook);
+  gameCanvas.addEventListener("pointercancel",e=>{stopTouchMining();endLook(e);});
  }
  if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",attachCameraLook,{once:true});
