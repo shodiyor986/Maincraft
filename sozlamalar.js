@@ -92,7 +92,13 @@ const SPECIAL_BLOCK_START=Math.max(...Object.keys(BLOCKS).map(Number))+1;
  BLOCKS[SPECIAL_BLOCK_START+index]={name,category:"block",special:"structure"};
 });
 
+const LAVA=Math.max(...Object.keys(BLOCKS).map(Number))+1;
+BLOCKS[LAVA]={name:"Lava",category:"block",fluid:"lava"};
+
 const GAME_ITEMS={
+ bucket:{name:"Bo‘sh chelak",category:"tool",icon:"🪣"},
+ water_bucket:{name:"Suvli chelak",category:"tool",icon:"🪣"},
+ lava_bucket:{name:"Lavali chelak",category:"tool",icon:"🪣"},
  wooden_pickaxe:{name:"Yog‘och qazish bolg‘asi",category:"tool",icon:"⛏"},
  stone_pickaxe:{name:"Tosh qazish bolg‘asi",category:"tool",icon:"⛏"},
  iron_pickaxe:{name:"Temir qazish bolg‘asi",category:"tool",icon:"⛏"},
