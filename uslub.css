@@ -411,3 +411,10 @@ button:hover{background:#70c64d}
  .slot{width:32px;height:36px;border-width:2px}
  #crosshair{width:14px;height:14px}
 }
+
+#landscape-hint{display:none}
+@media(max-width:600px) and (orientation:portrait){
+ #landscape-hint{display:flex;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;text-align:center;padding:28px;background:#08111e;color:#fff;font:700 18px/1.5 system-ui,sans-serif}
+ #landscape-hint .hint-card{max-width:320px}
+ #landscape-hint .rotate-icon{display:block;font-size:54px;margin-bottom:14px}
+}
