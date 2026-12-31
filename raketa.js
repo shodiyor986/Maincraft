@@ -206,7 +206,14 @@ function updateRocket(dt) {
  }
 
  shipRide.ref.position.copy(shipRide.position);
- shipRide.ref.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+ // Raketa burilganda vertikal yo'nalishlarda ham o'z o'qi atrofida aylanib ketmasin.
+ const referenceUp=Math.abs(forward.y)>0.98
+  ?new THREE.Vector3(0,0,1)
+  :new THREE.Vector3(0,1,0);
+ const rocketRight=new THREE.Vector3().crossVectors(forward,referenceUp).normalize();
+ const rocketUp=new THREE.Vector3().crossVectors(rocketRight,forward).normalize();
+ const rocketBasis=new THREE.Matrix4().makeBasis(rocketRight,forward,rocketUp);
+ shipRide.ref.quaternion.setFromRotationMatrix(rocketBasis);
  player.x = shipRide.position.x;
  player.y = shipRide.position.y;
  player.z = shipRide.position.z;
