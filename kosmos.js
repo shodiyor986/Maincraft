@@ -176,6 +176,57 @@ const spaceScene = (() => {
   group.add(sunLight);
   group.add(makeGlow());
 
+  // Quyosh yuzasidan chiqib turadigan alanga tillari va issiq korona.
+  const fireCanvas=document.createElement("canvas");
+  fireCanvas.width=256; fireCanvas.height=256;
+  const fctx=fireCanvas.getContext("2d");
+  const fireGradient=fctx.createRadialGradient(128,128,38,128,128,126);
+  fireGradient.addColorStop(0,"rgba(255,255,210,1)");
+  fireGradient.addColorStop(0.34,"rgba(255,220,75,0.98)");
+  fireGradient.addColorStop(0.62,"rgba(255,105,12,0.76)");
+  fireGradient.addColorStop(0.82,"rgba(245,35,0,0.28)");
+  fireGradient.addColorStop(1,"rgba(255,20,0,0)");
+  fctx.fillStyle=fireGradient;fctx.fillRect(0,0,256,256);
+  const fireTexture=new THREE.CanvasTexture(fireCanvas);
+  const fireGroup=new THREE.Group();
+  fireGroup.position.copy(solarCenter);
+  group.add(fireGroup);
+  const fireLayers=[];
+  for(let i=0;i<18;i++){
+   const material=new THREE.SpriteMaterial({
+    map:fireTexture,color:i%3===0?0xffdf67:(i%3===1?0xff7a18:0xff3b08),
+    transparent:true,opacity:0.22+Math.random()*0.28,
+    blending:THREE.AdditiveBlending,depthWrite:false
+   });
+   const flameSprite=new THREE.Sprite(material);
+   const angle=i/18*Math.PI*2;
+   const radius=10.4+Math.random()*2.8;
+   flameSprite.position.set(Math.cos(angle)*radius,Math.sin(angle)*radius,0);
+   const scale=5+Math.random()*6;
+   flameSprite.scale.set(scale,scale*(1.2+Math.random()*0.8),1);
+   flameSprite.userData={angle,radius,phase:Math.random()*Math.PI*2,baseScale:scale};
+   fireGroup.add(flameSprite);
+   fireLayers.push(flameSprite);
+  }
+  const coronaCanvas=document.createElement("canvas");
+  coronaCanvas.width=128;coronaCanvas.height=128;
+  const cctx=coronaCanvas.getContext("2d");
+  const corona=cctx.createRadialGradient(64,64,22,64,64,64);
+  corona.addColorStop(0,"rgba(255,235,130,0.34)");
+  corona.addColorStop(0.45,"rgba(255,130,25,0.22)");
+  corona.addColorStop(1,"rgba(255,55,0,0)");
+  cctx.fillStyle=corona;cctx.fillRect(0,0,128,128);
+  const coronaSprite=new THREE.Sprite(new THREE.SpriteMaterial({
+   map:new THREE.CanvasTexture(coronaCanvas),transparent:true,
+   blending:THREE.AdditiveBlending,depthWrite:false
+  }));
+  coronaSprite.position.copy(solarCenter);
+  coronaSprite.scale.set(42,42,1);
+  group.add(coronaSprite);
+  sun.userData.fireGroup=fireGroup;
+  sun.userData.fireLayers=fireLayers;
+  sun.userData.corona=coronaSprite;
+
   // Avval asosiy sayyoralar, keyin ularning tabiiy yo'ldoshlari yaratiladi.
   solarBodies.forEach(body => {
    const parentMesh = body.parent ? planetMeshes.get(body.parent) : null;
@@ -331,6 +382,22 @@ const spaceScene = (() => {
   if (!group) return;
   if (visible) {
    if(stars)stars.rotation.y+=dt*0.00008;
+   const sunMesh=group.children.find(child=>child.userData&&child.userData.isSun);
+   if(sunMesh&&sunMesh.userData.fireLayers){
+    const t=performance.now()*0.001;
+    sunMesh.userData.fireLayers.forEach((flame,i)=>{
+     const d=flame.userData;
+     const pulse=0.82+0.22*Math.sin(t*3.1+d.phase);
+     flame.position.set(Math.cos(d.angle+t*0.12)*d.radius,
+      Math.sin(d.angle+t*0.12)*d.radius,Math.sin(t*1.7+d.phase)*1.4);
+     flame.scale.set(d.baseScale*pulse,d.baseScale*(1.2+0.22*Math.sin(t*2+d.phase)),1);
+     flame.material.opacity=0.18+0.22*(0.5+0.5*Math.sin(t*3.4+d.phase));
+    });
+    if(sunMesh.userData.corona){
+     const pulse=1+0.035*Math.sin(t*2.2);
+     sunMesh.userData.corona.scale.set(42*pulse,42*pulse,1);
+    }
+   }
    group.children.forEach(child=>{
     if(child.userData && child.userData.asteroidBelt)child.rotation.y+=dt*0.012;
     if(!child.userData || !child.userData.solarId)return;
