@@ -62,6 +62,20 @@
 <!-- Pastki o'ng panel: uchish indikatori -->
 <div id="flight-indicator">🕊 UCHISH REJIMI</div>
 
+<!-- Mobil boshqaruv: faqat sensorli qurilmalarda ko‘rsatiladi -->
+<div id="mobile-controls" aria-label="Mobil boshqaruv">
+ <div id="mobile-stick-zone"><div id="mobile-stick-base"><div id="mobile-stick-knob"></div></div></div>
+ <div id="mobile-actions">
+  <button type="button" data-key="Space" class="mobile-action jump">SAKRASH</button>
+  <button type="button" data-action="break" class="mobile-action">SINDIRISH</button>
+  <button type="button" data-action="place" class="mobile-action">QO‘YISH</button>
+  <button type="button" data-key="KeyE" class="mobile-action">RAKETA / E</button>
+  <button type="button" data-key="KeyF" class="mobile-action">UCHISH</button>
+  <button type="button" data-key="KeyQ" class="mobile-action">GAZ</button>
+ </div>
+ <div id="mobile-look-hint">Kamerani barmoq bilan aylantiring</div>
+</div>
+
 <!-- Nishon -->
 <div id="crosshair"></div>
 
@@ -146,6 +160,7 @@
 <script src="obhavo.js?v=20261204-real-sky"></script>
 <script src="interfeys.js?v=interaction-20261204"></script>
 <script src="saqlash.js"></script>
+<script src="mobil-boshqaruv.js"></script>
 <script src="asosiy.js"></script>
 
 </body>
