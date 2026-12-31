@@ -14,7 +14,7 @@
    {id:"moon",name:"Oy",orbit:48,size:1.25,speed:0.13,texture:"2k_moon.jpg"},
    {id:"europa",name:"Yevropa",orbit:87,size:1.45,speed:0.047,texture:"2k_moon.jpg"},
    {id:"titan",name:"Titan",orbit:113,size:1.7,speed:0.034,texture:"2k_saturn.jpg"},
-   {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.014,texture:"2k_pluto.jpg"}
+   {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.014,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg"}
   ];
   const textureLoader=new THREE.TextureLoader();
   const textureBase="https://www.solarsystemscope.com/textures/";// Kosmosdagi yulduzlar va sayyoralararo parvoz.
@@ -264,7 +264,9 @@ document.addEventListener("keydown", event => {
    group.add(stars);
 
    // Quyosh: yorqin sirt, toj nuri va markaziy yorug'lik
-   const sun=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),new THREE.MeshBasicMaterial({color:0xffb12e}));
+   const sunMaterial=new THREE.MeshBasicMaterial({color:0xffb12e});
+   const sun=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),sunMaterial);
+   textureLoader.load(textureBase+"download/2k_sun.jpg",tex=>{tex.colorSpace=THREE.SRGBColorSpace;sunMaterial.map=tex;sunMaterial.color.set(0xffffff);sunMaterial.needsUpdate=true;},undefined,()=>{});
    sun.userData.isSun=true;group.add(sun);
    const sunLight=new THREE.PointLight(0xffe0a0,2.4,520,1.25);
    sunLight.position.set(0,0,0);group.add(sunLight);
@@ -296,11 +298,16 @@ document.addEventListener("keydown", event => {
      const ringMesh=new THREE.Mesh(new THREE.RingGeometry(body.size*1.35,body.size*2.15,72),new THREE.MeshBasicMaterial({map:ringTexture,side:THREE.DoubleSide,transparent:true,opacity:0.9,depthWrite:false}));
      ringMesh.rotation.x=Math.PI/2.35;sphere.add(ringMesh);
     }
-    const texUrl=textureBase+"download/"+body.texture;
-    textureLoader.load(texUrl,tex=>{
+    const texUrl=body.textureUrl||(textureBase+"download/"+body.texture);
+    if(body.texture||body.textureUrl)textureLoader.load(texUrl,tex=>{
      tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;
      sphere.material.map=tex;sphere.material.color.set(0xffffff);sphere.material.needsUpdate=true;
     },undefined,()=>{ /* tekstura yuklanmasa tabiiy rangli fallback qoladi */ });
+    if(body.id==="earth"){
+     const cloudTex=textureLoader.load(textureBase+"download/2k_earth_clouds.jpg");
+     const cloudMesh=new THREE.Mesh(new THREE.SphereGeometry(body.size*1.012,24,18),new THREE.MeshBasicMaterial({color:0xffffff,alphaMap:cloudTex,transparent:true,opacity:0.38,depthWrite:false}));
+     cloudMesh.userData.cloudLayer=true;sphere.add(cloudMesh);
+    }
     const a=sphere.userData.angle;
     sphere.position.set(Math.cos(a)*body.orbit,0,Math.sin(a)*body.orbit);
     planetHomePositions.set(body.id,sphere.position.clone());
