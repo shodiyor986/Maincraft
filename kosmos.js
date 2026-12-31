@@ -247,8 +247,12 @@ const spaceScene = (() => {
   create();
   const mesh=planetMeshes.get(id);
   if (!mesh) return new THREE.Vector3(0,0,-1);
-  const local=mesh.position.clone().sub(solarCenter).normalize();
-  return local.applyQuaternion(group.quaternion).normalize();
+  // Sayyoraga yo'nalish Quyosh markazidan emas, raketaning hozirgi joyidan hisoblanadi.
+  // Shunda ekran markaziga yaqin va past/yuqorida turgan sayyoralar ham to'g'ri nishonga olinadi.
+  const worldPosition = new THREE.Vector3();
+  mesh.getWorldPosition(worldPosition);
+  const origin = shipRide && shipRide.position ? shipRide.position : camera.position;
+  return worldPosition.sub(origin).normalize();
  }
 
  function orientRocketTowardPlanet(id) {
