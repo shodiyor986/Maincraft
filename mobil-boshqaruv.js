@@ -106,7 +106,10 @@
    lookId=null;
   };
   gameCanvas.addEventListener("pointerup",endLook);
-  gameCanvas.addEventListener("pointercancel",e=>{stopTouchMining();endLook(e);});
+  gameCanvas.addEventListener("pointercancel",e=>{
+   if(e.pointerId!==lookId)return;
+   stopTouchMining();lookId=null;
+  });
  }
  if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",attachCameraLook,{once:true});
