@@ -86,7 +86,7 @@ const spaceScene = (() => {
   group.add(sprite);
  }
 
- function addOrbit(radius, center) {
+ function addOrbit(radius, center, parentGroup) {
   const points = [];
   for (let i=0;i<=180;i++) {
    const a = i/180*Math.PI*2;
@@ -94,9 +94,9 @@ const spaceScene = (() => {
   }
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
   const line = new THREE.LineLoop(geometry,new THREE.LineBasicMaterial({
-   color:0x8294aa,transparent:true,opacity:0.28
+   color:0x8294aa,transparent:true,opacity:0.3,depthWrite:false
   }));
-  group.add(line);
+  (parentGroup || group).add(line);
  }
 
  function create() {
@@ -138,8 +138,8 @@ const spaceScene = (() => {
   // Avval asosiy sayyoralar, keyin ularning tabiiy yo'ldoshlari yaratiladi.
   solarBodies.forEach(body => {
    const parentMesh = body.parent ? planetMeshes.get(body.parent) : null;
-   const orbitCenter = parentMesh ? parentMesh.position : solarCenter;
-   addOrbit(body.orbit,orbitCenter);
+   const orbitCenter = parentMesh ? new THREE.Vector3(0,0,0) : solarCenter;
+   addOrbit(body.orbit,orbitCenter,parentMesh || group);
 
    const material = new THREE.MeshPhongMaterial({
     color:planetColors[body.id] || 0x8da6c0,
@@ -156,7 +156,7 @@ const spaceScene = (() => {
    sphere.userData.angle=angle;
    sphere.userData.homeRadius=body.orbit;
    sphere.userData.decorative=!!body.decorative;
-   sphere.position.copy(orbitCenter).add(new THREE.Vector3(
+   sphere.position.copy(parentMesh ? parentMesh.position : solarCenter).add(new THREE.Vector3(
     Math.cos(angle)*body.orbit,0,Math.sin(angle)*body.orbit
    ));
    group.add(sphere);
