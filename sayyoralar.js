@@ -188,7 +188,7 @@ window.PlanetSystems = (() => {
   }
 
   function fill(cx, cz) {
-   const data = new Uint16Array(W * H * D);
+   const data = new Uint8Array(W * H * D);
    for (let x = 0; x < W; x++) {
     for (let z = 0; z < D; z++) {
      const wx = cx * W + x;

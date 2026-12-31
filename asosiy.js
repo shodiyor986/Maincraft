@@ -74,7 +74,7 @@ async function beginGame() {
  if (started) return;
  started = true;
  document.getElementById("start").style.display = "none";
- if(!IS_TOUCH_DEVICE)renderer.domElement.requestPointerLock();
+ renderer.domElement.requestPointerLock();
 
  try {
   const saved = await loadGame();
@@ -96,19 +96,19 @@ async function beginGame() {
 
 document.getElementById("play").addEventListener("click", beginGame);
 document.getElementById("resume").addEventListener("click", () => {
- if(!IS_TOUCH_DEVICE)renderer.domElement.requestPointerLock();
+ renderer.domElement.requestPointerLock();
 });
 document.getElementById("save").addEventListener("click", saveGame);
 document.getElementById("saveFile").addEventListener("click", saveToFileButton);
 document.getElementById("loadFile").addEventListener("click", loadFromFileButton);
 
 renderer.domElement.addEventListener("click", () => {
- if (!IS_TOUCH_DEVICE && started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
+ if (started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
 });
 document.addEventListener("pointerlockchange", () => {
- if(!IS_TOUCH_DEVICE) locked = document.pointerLockElement === renderer.domElement;
+ locked = document.pointerLockElement === renderer.domElement;
  const pause = document.getElementById("pause");
- if (!IS_TOUCH_DEVICE && started && !locked && !blockMenuOpen && !window.__menuClosing) {
+ if (started && !locked && !blockMenuOpen && !window.__menuClosing) {
   pause.style.display = "flex";
  } else {
   pause.style.display = "none";
@@ -136,7 +136,6 @@ function animate(now) {
    updateRocket(dt);
   }
   updateWorld();
-  if(typeof updateFluids==="function")updateFluids(dt);
   updateSky(dt);
   if (typeof updateWeatherEffects === "function") updateWeatherEffects(dt);
   if (typeof updateMiniMap === "function") updateMiniMap(now);

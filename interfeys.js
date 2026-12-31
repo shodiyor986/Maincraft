@@ -379,7 +379,7 @@ function findTarget(){
 // ====================================
 
 document.addEventListener("mousedown",e=>{
- if(!locked && !IS_TOUCH_DEVICE)return;
+ if(!locked)return;
  if(blockMenuOpen)return;
 
  if(typeof shipRide!=="undefined" && shipRide.active)return;
@@ -392,13 +392,7 @@ document.addEventListener("mousedown",e=>{
 
  if(e.button===0){
   const id=getBlock(x,y,z);
-   if(!id)return;
-   const heldAtStart=getActiveHeldItem();
-   if((id===WATER||id===LAVA)&&heldAtStart==="bucket"){
-    setBlock(x,y,z,0);inventory[selected]=id===WATER?"water_bucket":"lava_bucket";
-    refreshHeldItems(true);showMessage(id===WATER?"🪣 Suv chelakka olindi":"🪣 Lava chelakka olindi");return;
-   }
-   if(id===WATER||id===LAVA)return;
+  if(!id||id===WATER)return;
 
   const targetName=BLOCKS[id]?.name||"";
   if(/yotoq/i.test(targetName)){
@@ -500,17 +494,9 @@ document.addEventListener("mousedown",e=>{
   }
 
   const cur=getBlock(nx,ny,nz);
-   if(cur!==0&&cur!==WATER&&cur!==LAVA)return;
+  if(cur!==0&&cur!==WATER)return;
 
-   const id=inventory[selected];
-   if(id==="water_bucket"||id==="lava_bucket"){
-    const fluid=id==="water_bucket"?WATER:LAVA;
-    if(cur!==0){showMessage("Suyuqlik quyish uchun bo‘sh joy tanlang");return;}
-    setBlock(nx,ny,nz,fluid);
-    if(typeof queueFluidFlow==="function")queueFluidFlow(nx,ny,nz,fluid,0);
-    inventory[selected]="bucket";refreshHeldItems(true);playGameSound("place",fluid);
-    showMessage(fluid===WATER?"💧 Suv oqishni boshladi":"🔥 Lava oqishni boshladi");return;
-   }
+  const id=inventory[selected];
    const heldName=typeof id==="number"?BLOCKS[id]?.name:"";
    if(heldName&&/yotoq/i.test(heldName)){
     setBlock(nx,ny,nz,id);
@@ -787,7 +773,7 @@ function closeBlockMenu(){
 
  window.__menuClosing=true;
 
- if(typeof started!=="undefined" && started && !IS_TOUCH_DEVICE && !locked){
+ if(typeof started!=="undefined" && started && !locked){
   setTimeout(()=>{
    renderer.domElement.requestPointerLock();
 
