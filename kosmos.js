@@ -23,18 +23,18 @@ const spaceScene = (() => {
  };
 
  const solarBodies = [
-  {id:"mercury",name:"Merkuriy",orbit:22,size:1.35,speed:0.20,texture:"2k_mercury.jpg"},
-  {id:"venus",name:"Venera",orbit:32,size:2.5,speed:0.15,texture:"2k_venus_surface.jpg"},
-  {id:"earth",name:"Yer",orbit:45,size:2.7,speed:0.12,texture:"2k_earth_daymap.jpg"},
-  {id:"mars",name:"Mars",orbit:59,size:2.05,speed:0.095,texture:"2k_mars.jpg"},
-  {id:"jupiter",name:"Yupiter",orbit:82,size:7.2,speed:0.052,texture:"2k_jupiter.jpg",decorative:true},
-  {id:"saturn",name:"Saturn",orbit:108,size:6.2,speed:0.038,texture:"2k_saturn.jpg",ring:true,decorative:true},
-  {id:"uranus",name:"Uran",orbit:132,size:4.1,speed:0.026,texture:"2k_uranus.jpg",decorative:true},
-  {id:"neptune",name:"Neptun",orbit:155,size:4.0,speed:0.020,texture:"2k_neptune.jpg",decorative:true},
-  {id:"moon",name:"Oy",parent:"earth",orbit:6,size:1.25,speed:0.34,texture:"2k_moon.jpg"},
-  {id:"europa",name:"Yevropa",parent:"jupiter",orbit:9,size:1.45,speed:0.22,texture:"2k_moon.jpg"},
-  {id:"titan",name:"Titan",parent:"saturn",orbit:10,size:1.7,speed:0.16,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia22/pia22770/PIA22770.jpg"},
-  {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.014,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg"}
+  {id:"mercury",name:"Merkuriy",orbit:22,size:1.35,speed:0.52,texture:"2k_mercury.jpg"},
+  {id:"venus",name:"Venera",orbit:32,size:2.5,speed:0.39,texture:"2k_venus_surface.jpg"},
+  {id:"earth",name:"Yer",orbit:45,size:2.7,speed:0.32,texture:"2k_earth_daymap.jpg"},
+  {id:"mars",name:"Mars",orbit:59,size:2.05,speed:0.25,texture:"2k_mars.jpg"},
+  {id:"jupiter",name:"Yupiter",orbit:82,size:7.2,speed:0.14,texture:"2k_jupiter.jpg",decorative:true},
+  {id:"saturn",name:"Saturn",orbit:108,size:6.2,speed:0.105,texture:"2k_saturn.jpg",ring:true,decorative:true},
+  {id:"uranus",name:"Uran",orbit:132,size:4.1,speed:0.075,texture:"2k_uranus.jpg",decorative:true},
+  {id:"neptune",name:"Neptun",orbit:155,size:4.0,speed:0.06,texture:"2k_neptune.jpg",decorative:true},
+  {id:"moon",name:"Oy",parent:"earth",orbit:6,size:1.25,speed:0.72,texture:"2k_moon.jpg"},
+  {id:"europa",name:"Yevropa",parent:"jupiter",orbit:9,size:1.45,speed:0.48,texture:"2k_moon.jpg"},
+  {id:"titan",name:"Titan",parent:"saturn",orbit:10,size:1.7,speed:0.36,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia22/pia22770/PIA22770.jpg"},
+  {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.045,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg"}
  ];
 
  const textureLoader = new THREE.TextureLoader();
