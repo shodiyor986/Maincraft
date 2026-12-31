@@ -276,9 +276,10 @@ const spaceScene = (() => {
 
  function setVisible(on) {
   create();
+  const wasVisible=visible;
   visible=!!on;
   group.visible=visible;
-  if (visible) {
+  if (visible && !wasVisible) {
    const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
    group.position.copy(camera.position).addScaledVector(forward,220);
    group.quaternion.identity();
@@ -327,7 +328,7 @@ const spaceScene = (() => {
  function findPlanetAhead() {
   create();
   const forward=getRocketForward();
-  let bestId=null,bestDot=0.45;
+  let bestId=null,bestDot=0.985;
   Object.keys(PlanetSystems.definitions).forEach(id=>{
    if(id===PlanetSystems.activeId)return;
    const dot=getPlanetDirection(id).dot(forward);
