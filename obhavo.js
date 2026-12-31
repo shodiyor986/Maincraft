@@ -636,6 +636,9 @@ function updateSky(dt){
   scene.background.set(0x000000);
   scene.fog.color.set(0x000000);
   sun.intensity=1.2;
+  [skySunMesh,skyMoonMesh,skyStars,skyCompanionMesh,skyCompanionRing,
+   skyCompanionBand1,skyCompanionBand2,skyCompanionBand3,skySecondaryMoon]
+   .forEach(object=>{if(object)object.visible=false;});
   return;
  }
 
