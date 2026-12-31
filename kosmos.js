@@ -254,8 +254,8 @@ const spaceScene = (() => {
  function orientRocketTowardPlanet(id) {
   const direction=getPlanetDirection(id);
   shipRide.yaw=Math.atan2(direction.x,-direction.z);
-  shipRide.pitch=Math.asin(THREE.MathUtils.clamp(direction.y,-1,1));
-  shipRide.pitch=THREE.MathUtils.clamp(shipRide.pitch,-1.35,1.35);
+  // Pitch kosmosda vertikal o'qdan o'lchanadi; acos pastdagi sayyoralarni ham nishonga oladi.
+  shipRide.pitch=Math.acos(THREE.MathUtils.clamp(direction.y,-1,1));
   shipRide.velocity.copy(direction).multiplyScalar(2);
  }
 
