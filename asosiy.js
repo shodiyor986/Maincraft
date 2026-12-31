@@ -136,6 +136,7 @@ function animate(now) {
    updateRocket(dt);
   }
   updateWorld();
+  if(typeof updateFluids==="function")updateFluids(dt);
   updateSky(dt);
   if (typeof updateWeatherEffects === "function") updateWeatherEffects(dt);
   if (typeof updateMiniMap === "function") updateMiniMap(now);
