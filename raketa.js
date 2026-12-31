@@ -117,10 +117,13 @@ function leaveRocket() {
 }
 
 function getRocketForward() {
+ // pitch=0 — gorizontal uchish; yaw faqat chap/o'ng yo'nalishni o'zgartiradi.
+ // Shu sabab raketa tik holatda o'z uzun o'qi atrofida aylanmaydi.
+ const cp = Math.cos(shipRide.pitch);
  return new THREE.Vector3(
-  Math.sin(shipRide.yaw) * Math.sin(shipRide.pitch),
-  Math.cos(shipRide.pitch),
-  -Math.cos(shipRide.yaw) * Math.sin(shipRide.pitch)
+  Math.sin(shipRide.yaw) * cp,
+  Math.sin(shipRide.pitch),
+  -Math.cos(shipRide.yaw) * cp
  ).normalize();
 }
 
@@ -148,8 +151,8 @@ function updateRocket(dt) {
  if (dt <= 0) return;
 
  const step = Math.min(dt, 0.05);
- if (keys.KeyW) shipRide.pitch = Math.min(Math.PI - 0.04, shipRide.pitch + step * 0.8);
- if (keys.KeyS) shipRide.pitch = Math.max(0.04, shipRide.pitch - step * 0.8);
+ if (keys.KeyW) shipRide.pitch = Math.min(Math.PI / 2 - 0.04, shipRide.pitch + step * 0.8);
+ if (keys.KeyS) shipRide.pitch = Math.max(-Math.PI / 2 + 0.04, shipRide.pitch - step * 0.8);
  if (keys.KeyA) shipRide.yaw += step * 0.8;
  if (keys.KeyD) shipRide.yaw -= step * 0.8;
 
