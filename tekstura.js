@@ -8,7 +8,7 @@
 const TILE=16;
 
 // Atlasdagi kataklar soni (16x16 = 256 katak)
-const ATLAS_TILES=16;
+const ATLAS_TILES=32;
 
 // Atlas umumiy o'lchami (piksel)
 const ATLAS_PX=TILE*ATLAS_TILES;
@@ -296,6 +296,13 @@ function tileWater(u,v,x,y,P){
 }
 
 // Kosmik kema: metall panel, chok, perchin, ko'k chiroqlar
+function tileLava(u,v,x,y){
+ const n=pfbm(u,v,5,5,811,3); const pulse=0.5+0.5*Math.sin((x*0.8+y*0.45)+n*8);
+ let c=mixC([115,24,5],[255,105,12],clamp01(n*0.9+pulse*0.35));
+ if(hash3(x,y,812)>0.91)c=[255,210,60];
+ return shadeC(c,0.92+hash3(x,y,813)*0.18);
+}
+
 function tileShip(x,y){
  const seam=(x%4===0)||(y%4===0);
  const rivet=(x%4===2&&y%4===2);
