@@ -103,7 +103,7 @@ document.getElementById("saveFile").addEventListener("click", saveToFileButton);
 document.getElementById("loadFile").addEventListener("click", loadFromFileButton);
 
 renderer.domElement.addEventListener("click", () => {
- if (started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
+ if (!IS_TOUCH_DEVICE && started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
 });
 document.addEventListener("pointerlockchange", () => {
  if(!IS_TOUCH_DEVICE) locked = document.pointerLockElement === renderer.domElement;
