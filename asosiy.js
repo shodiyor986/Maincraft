@@ -106,9 +106,9 @@ renderer.domElement.addEventListener("click", () => {
  if (started && !locked && !blockMenuOpen) renderer.domElement.requestPointerLock();
 });
 document.addEventListener("pointerlockchange", () => {
- locked = document.pointerLockElement === renderer.domElement;
+ if(!IS_TOUCH_DEVICE) locked = document.pointerLockElement === renderer.domElement;
  const pause = document.getElementById("pause");
- if (started && !locked && !blockMenuOpen && !window.__menuClosing) {
+ if (!IS_TOUCH_DEVICE && started && !locked && !blockMenuOpen && !window.__menuClosing) {
   pause.style.display = "flex";
  } else {
   pause.style.display = "none";
