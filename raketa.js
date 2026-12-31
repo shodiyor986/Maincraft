@@ -203,9 +203,21 @@ if (shipRide.thrusting&&!shipRide.autoLanding) {
  shipRide.ref.position.copy(shipRide.position);
  // Raketa burilganda vertikal yo'nalishlarda ham o'z o'qi atrofida aylanib ketmasin.
  // Raketaning burilishi faqat boshqaruv yo'nalishiga mos; roll/propeller aylanishi yo'q.
- shipRide.ref.quaternion.setFromUnitVectors(
-  new THREE.Vector3(0,1,0), forward
+ // Barqaror koordinata bazisi: raketa oldinga qaraydi, lekin o'z o'qi
+ // atrofida aylanmaydi. Tik uchishda ham yonlama yo'nalish yaw orqali saqlanadi.
+ const worldUp = new THREE.Vector3(0, 1, 0);
+ const right = new THREE.Vector3(
+  Math.cos(shipRide.yaw), 0, Math.sin(shipRide.yaw)
  );
+ right.addScaledVector(forward, -right.dot(forward));
+ if (right.lengthSq() < 1e-8) {
+  right.set(1, 0, 0);
+  right.addScaledVector(forward, -right.dot(forward));
+ }
+ right.normalize();
+ const back = new THREE.Vector3().crossVectors(right, forward).normalize();
+ const rocketBasis = new THREE.Matrix4().makeBasis(right, forward, back);
+ shipRide.ref.quaternion.setFromRotationMatrix(rocketBasis);
  player.x = shipRide.position.x;
  player.y = shipRide.position.y;
  player.z = shipRide.position.z;
