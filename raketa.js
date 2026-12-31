@@ -148,8 +148,8 @@ function updateRocket(dt) {
  if (dt <= 0) return;
 
  const step = Math.min(dt, 0.05);
- if (keys.KeyW) shipRide.pitch = Math.min(1.35, shipRide.pitch + step * 0.8);
- if (keys.KeyS) shipRide.pitch = Math.max(-1.35, shipRide.pitch - step * 0.8);
+ if (keys.KeyW) shipRide.pitch = Math.min(Math.PI - 0.04, shipRide.pitch + step * 0.8);
+ if (keys.KeyS) shipRide.pitch = Math.max(0.04, shipRide.pitch - step * 0.8);
  if (keys.KeyA) shipRide.yaw += step * 0.8;
  if (keys.KeyD) shipRide.yaw -= step * 0.8;
 
