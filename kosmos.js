@@ -13,7 +13,7 @@
    {id:"neptune",name:"Neptun",orbit:155,size:4.0,speed:0.020,texture:"2k_neptune.jpg",decorative:true},
    {id:"moon",name:"Oy",parent:"earth",orbit:6,size:1.25,speed:0.34,texture:"2k_moon.jpg"},
    {id:"europa",name:"Yevropa",parent:"jupiter",orbit:9,size:1.45,speed:0.22,texture:"2k_moon.jpg"},
-   {id:"titan",name:"Titan",parent:"saturn",orbit:10,size:1.7,speed:0.16,texture:"2k_saturn.jpg"},
+   {id:"titan",name:"Titan",parent:"saturn",orbit:10,size:1.7,speed:0.16,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia22/pia22770/PIA22770.jpg"},
    {id:"pluto",name:"Pluton",orbit:178,size:1.15,speed:0.014,textureUrl:"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg"}
   ];
   const textureLoader=new THREE.TextureLoader();
