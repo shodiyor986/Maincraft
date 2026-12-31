@@ -74,7 +74,7 @@ async function beginGame() {
  if (started) return;
  started = true;
  document.getElementById("start").style.display = "none";
- renderer.domElement.requestPointerLock();
+ if(!IS_TOUCH_DEVICE)renderer.domElement.requestPointerLock();
 
  try {
   const saved = await loadGame();
@@ -96,7 +96,7 @@ async function beginGame() {
 
 document.getElementById("play").addEventListener("click", beginGame);
 document.getElementById("resume").addEventListener("click", () => {
- renderer.domElement.requestPointerLock();
+ if(!IS_TOUCH_DEVICE)renderer.domElement.requestPointerLock();
 });
 document.getElementById("save").addEventListener("click", saveGame);
 document.getElementById("saveFile").addEventListener("click", saveToFileButton);
