@@ -264,6 +264,18 @@ document.addEventListener("keydown", event => {
    stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xffffff,size:1.25,sizeAttenuation:false,fog:false}));
    group.add(stars);
 
+   // Galaktika tumanligi — procedural, yengil fon effekti
+   const nebulaCanvas=document.createElement("canvas");nebulaCanvas.width=512;nebulaCanvas.height=256;
+   const nc=nebulaCanvas.getContext("2d");
+   const nebulaBlobs=[
+    [105,110,120,"rgba(65,95,210,0.42)"],[210,95,105,"rgba(40,175,180,0.34)"],
+    [330,140,130,"rgba(135,65,190,0.32)"],[420,65,90,"rgba(35,105,185,0.30)"]
+   ];
+   nebulaBlobs.forEach(([x,y,r,color])=>{const g=nc.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"rgba(0,0,0,0)");nc.fillStyle=g;nc.fillRect(x-r,y-r,r*2,r*2);});
+   const nebulaTexture=new THREE.CanvasTexture(nebulaCanvas);
+   const nebula=new THREE.Sprite(new THREE.SpriteMaterial({map:nebulaTexture,transparent:true,opacity:0.62,depthWrite:false,blending:THREE.AdditiveBlending}));
+   nebula.position.copy(solarCenter).add(new THREE.Vector3(0,0,-85));nebula.scale.set(520,280,1);group.add(nebula);
+
    // Quyosh: yorqin sirt, toj nuri va markaziy yorug'lik
    const sunMaterial=new THREE.MeshBasicMaterial({color:0xffb12e});
    const sun=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),sunMaterial);
