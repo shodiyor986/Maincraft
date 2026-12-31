@@ -379,7 +379,7 @@ function findTarget(){
 // ====================================
 
 document.addEventListener("mousedown",e=>{
- if(!locked)return;
+ if(!locked && !IS_TOUCH_DEVICE)return;
  if(blockMenuOpen)return;
 
  if(typeof shipRide!=="undefined" && shipRide.active)return;
