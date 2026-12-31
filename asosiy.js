@@ -73,6 +73,9 @@ function startNewGame() {
 async function beginGame() {
  if (started) return;
  started = true;
+ if(IS_TOUCH_DEVICE&&screen.orientation&&typeof screen.orientation.lock==="function"){
+  screen.orientation.lock("landscape").catch(()=>{});
+ }
  document.getElementById("start").style.display = "none";
  if(!IS_TOUCH_DEVICE)renderer.domElement.requestPointerLock();
 
