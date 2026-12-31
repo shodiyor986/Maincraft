@@ -158,7 +158,9 @@ const H=48;             // dunyo balandligi (Y)
 const D=16;             // chunk chuqurligi (Z)
 
 // Chunk ko'rish radiusi (nechta chunk atrofda yuklanadi)
-const CHUNK_RADIUS=4;
+const IS_TOUCH_DEVICE=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+const LOW_POWER_DEVICE=(navigator.hardwareConcurrency||4)<=4 || (IS_TOUCH_DEVICE && Math.min(screen.width,screen.height)<=800);
+const CHUNK_RADIUS=LOW_POWER_DEVICE?2:3;
 
 // --- Uchish sozlamalari ---
 const FLY_MAX_ALTITUDE=200;   // maksimal uchish balandligi (bulutlardan yuqori)
