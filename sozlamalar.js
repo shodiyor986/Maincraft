@@ -92,7 +92,13 @@ const SPECIAL_BLOCK_START=Math.max(...Object.keys(BLOCKS).map(Number))+1;
  BLOCKS[SPECIAL_BLOCK_START+index]={name,category:"block",special:"structure"};
 });
 
+const LAVA=Math.max(...Object.keys(BLOCKS).map(Number))+1;
+BLOCKS[LAVA]={name:"Lava",category:"block",fluid:"lava"};
+
 const GAME_ITEMS={
+ bucket:{name:"Bo‘sh chelak",category:"tool",icon:"🪣"},
+ water_bucket:{name:"Suvli chelak",category:"tool",icon:"🪣"},
+ lava_bucket:{name:"Lavali chelak",category:"tool",icon:"🪣"},
  wooden_pickaxe:{name:"Yog‘och qazish bolg‘asi",category:"tool",icon:"⛏"},
  stone_pickaxe:{name:"Tosh qazish bolg‘asi",category:"tool",icon:"⛏"},
  iron_pickaxe:{name:"Temir qazish bolg‘asi",category:"tool",icon:"⛏"},
@@ -158,7 +164,9 @@ const H=48;             // dunyo balandligi (Y)
 const D=16;             // chunk chuqurligi (Z)
 
 // Chunk ko'rish radiusi (nechta chunk atrofda yuklanadi)
-const CHUNK_RADIUS=4;
+const IS_TOUCH_DEVICE=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+const LOW_POWER_DEVICE=(navigator.hardwareConcurrency||4)<=4 || (IS_TOUCH_DEVICE && Math.min(screen.width,screen.height)<=800);
+const CHUNK_RADIUS=LOW_POWER_DEVICE?2:3;
 
 // --- Uchish sozlamalari ---
 const FLY_MAX_ALTITUDE=200;   // maksimal uchish balandligi (bulutlardan yuqori)

@@ -8,7 +8,7 @@
 const TILE=16;
 
 // Atlasdagi kataklar soni (16x16 = 256 katak)
-const ATLAS_TILES=16;
+const ATLAS_TILES=32;
 
 // Atlas umumiy o'lchami (piksel)
 const ATLAS_PX=TILE*ATLAS_TILES;
@@ -296,6 +296,13 @@ function tileWater(u,v,x,y,P){
 }
 
 // Kosmik kema: metall panel, chok, perchin, ko'k chiroqlar
+function tileLava(u,v,x,y){
+ const n=pfbm(u,v,5,5,811,3); const pulse=0.5+0.5*Math.sin((x*0.8+y*0.45)+n*8);
+ let c=mixC([115,24,5],[255,105,12],clamp01(n*0.9+pulse*0.35));
+ if(hash3(x,y,812)>0.91)c=[255,210,60];
+ return shadeC(c,0.92+hash3(x,y,813)*0.18);
+}
+
 function tileShip(x,y){
  const seam=(x%4===0)||(y%4===0);
  const rivet=(x%4===2&&y%4===2);
@@ -310,6 +317,33 @@ function tileShip(x,y){
  if((x===2||x===13)&&(y%7===3))c=[80,180,255];         // ko'k chiroqlar
 
  return shadeC(c,0.96+hash3(x,y,112)*0.08);
+}
+
+function tileNamedBlock(t,x,y,P){
+ const info=BLOCKS[t-1];const name=(info&&info.name||"blok").toLowerCase();
+ let base=[125,130,136],accent=[175,180,188],dark=[75,80,88];
+ if(/olmos|diamond/.test(name)){base=[28,132,145];accent=[115,238,225];dark=[12,76,94];}
+ else if(/oltin|gold/.test(name)){base=[174,124,26];accent=[255,220,82];dark=[105,70,12];}
+ else if(/temir|iron|metal/.test(name)){base=[105,119,130];accent=[205,214,220];dark=[55,65,75];}
+ else if(/zumrad|emerald/.test(name)){base=[18,112,65];accent=[105,224,139];dark=[8,58,34];}
+ else if(/redstone|qizil/.test(name)){base=[126,36,34];accent=[236,86,58];dark=[66,16,22];}
+ else if(/lazurit|lapis|ko‘k|zangori|blue/.test(name)){base=[30,60,145];accent=[95,145,230];dark=[14,28,78];}
+ else if(/shisha|oyna|glass|deraza/.test(name)){base=[105,178,198];accent=[210,244,250];dark=[48,105,132];}
+ else if(/yog‘och|daraxt|taxta|wood|bark/.test(name)){base=[104,67,37];accent=[173,126,75];dark=[55,34,19];}
+ else if(/barg|yaproq|leaf|gul|o‘t/.test(name)){base=[42,104,44];accent=[116,178,72];dark=[18,62,28];}
+ else if(/qum|sand|sariq/.test(name)){base=[174,143,87];accent=[230,205,144];dark=[112,85,48];}
+ else if(/g‘isht|brick/.test(name)){base=[139,59,43];accent=[198,106,72];dark=[78,35,31];}
+ else if(/obsidian|qora/.test(name)){base=[35,30,55];accent=[106,83,142];dark=[10,10,22];}
+ else if(/qor|snow|muz|ice/.test(name)){base=[155,184,202];accent=[242,250,255];dark=[93,124,150];}
+ else if(/lava|magma/.test(name)){base=[150,42,12];accent=[255,150,20];dark=[75,16,4];}
+ const n=pfbm(x/TILE,y/TILE,4,4,500+t,3),grain=hash3(x,y,900+t);
+ let c=mixC(dark,base,n*0.78+0.12);
+ if(grain>0.83)c=mixC(c,accent,0.28+grain*0.22);
+ if(/ruda|ore|olmos|temir|oltin|zumrad|lazurit/.test(name)&&grain>0.78)c=mixC(c,accent,0.72);
+ if(/taxta|plank/.test(name)&&y%5===0)c=mixC(c,dark,0.38);
+ if(/g‘isht|brick/.test(name)&&((y%5===0)||(x%8===0)))c=mixC(c,[205,190,166],0.38);
+ if(/shisha|oyna|glass|deraza/.test(name)&&((x+y)%9===0))c=mixC(c,[255,255,255],0.72);
+ return shadeC(c,0.9+grain*0.2);
 }
 
 function tileGeneric(t,x,y,P){
@@ -362,7 +396,7 @@ function tilePixel(t,x,y,P){
   case 9: c=tileSnow(u,v,x,y,P); break;
   case 10: c=tileWater(u,v,x,y,P); break;
   case 11: c=tileShip(x,y); break;
-  default: c=tileGeneric(t,x,y,P); break;
+  default: c=tileNamedBlock(t,x,y,P); break;
  }
 
  const a=(t===10)?200:255;
