@@ -14,7 +14,7 @@ const spaceScene = (() => {
  let travelStartTime = baseTravelTime;
  const planetMeshes = new Map();
  const planetHomePositions = new Map();
- const solarCenter = new THREE.Vector3(0, 0, -220);
+ const solarCenter = new THREE.Vector3(0, 0, 0);
 
  const planetColors = {
   mercury:0x8c8178, venus:0xd49b42, earth:0x318bd1, mars:0xc34c32,
@@ -86,11 +86,51 @@ const spaceScene = (() => {
   group.add(sprite);
  }
 
+ function addMilkyWay() {
+  // Protsedurali Somon yo'li: tashqi rasm serveriga bog'liq emas.
+  const canvas=document.createElement("canvas");
+  canvas.width=1536; canvas.height=768;
+  const ctx=canvas.getContext("2d");
+  const image=ctx.createImageData(canvas.width,canvas.height);
+  for(let y=0;y<canvas.height;y++){
+   for(let x=0;x<canvas.width;x++){
+    const t=(y/canvas.height)-0.5-(x/canvas.width-0.5)*0.34;
+    const band=Math.exp(-(t*t)/(2*0.105*0.105));
+    const wisps=0.58+0.22*Math.sin(x*0.021+y*0.013)+0.14*Math.sin(x*0.047-y*0.031);
+    const dust=Math.max(0,Math.sin(x*0.009+y*0.027)*Math.cos(x*0.017-y*0.011));
+    const n=(Math.random()-0.5)*18;
+    const glow=band*wisps*(1-dust*0.52);
+    const i=(y*canvas.width+x)*4;
+    image.data[i]=Math.max(0,5+glow*112+n);
+    image.data[i+1]=Math.max(0,7+glow*91+n*0.8);
+    image.data[i+2]=Math.max(0,13+glow*132+n*1.1);
+    image.data[i+3]=255;
+   }
+  }
+  ctx.putImageData(image,0,0);
+  for(let i=0;i<11500;i++){
+   const x=Math.random()*canvas.width,y=Math.random()*canvas.height;
+   const size=Math.random()<0.035?1.7:Math.random()*0.85+0.2;
+   const alpha=0.25+Math.random()*0.75;
+   ctx.fillStyle="rgba(235,240,255,"+alpha+")";
+   ctx.fillRect(x,y,size,size);
+  }
+  const tex=new THREE.CanvasTexture(canvas);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  const sky=new THREE.Mesh(
+   new THREE.SphereGeometry(680,48,32),
+   new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,depthWrite:false,fog:false})
+  );
+  sky.userData.spaceBackdrop=true;
+  group.add(sky);
+ }
+
  function addOrbit(radius, center, parentGroup) {
   const points = [];
   for (let i=0;i<=180;i++) {
    const a = i/180*Math.PI*2;
-   points.push(center.clone().add(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius)));
+   const tilt = radius*0.10*Math.sin(a);
+   points.push(center.clone().add(new THREE.Vector3(Math.cos(a)*radius,tilt,Math.sin(a)*radius)));
   }
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
   const line = new THREE.LineLoop(geometry,new THREE.LineBasicMaterial({
@@ -117,6 +157,7 @@ const spaceScene = (() => {
    color:0xffffff,size:1.35,sizeAttenuation:false,fog:false
   }));
   group.add(stars);
+  addMilkyWay();
   addNebula();
 
   const sunMaterial = new THREE.MeshBasicMaterial({color:0xffb12e});
@@ -238,8 +279,9 @@ const spaceScene = (() => {
   visible=!!on;
   group.visible=visible;
   if (visible) {
-   group.position.copy(camera.position);
-   group.quaternion.copy(camera.quaternion);
+   const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
+   group.position.copy(camera.position).addScaledVector(forward,220);
+   group.quaternion.identity();
   }
  }
 
@@ -251,8 +293,7 @@ const spaceScene = (() => {
   // Shunda ekran markaziga yaqin va past/yuqorida turgan sayyoralar ham to'g'ri nishonga olinadi.
   const worldPosition = new THREE.Vector3();
   mesh.getWorldPosition(worldPosition);
-  const origin = shipRide && shipRide.position ? shipRide.position : camera.position;
-  return worldPosition.sub(origin).normalize();
+  return worldPosition.sub(camera.position).normalize();
  }
 
  function orientRocketTowardPlanet(id) {
@@ -298,9 +339,7 @@ const spaceScene = (() => {
  function update(dt) {
   if (!group) return;
   if (visible) {
-   group.position.copy(camera.position);
-   group.quaternion.copy(camera.quaternion);
-   if(stars)stars.rotation.y+=dt*0.0012;
+   if(stars)stars.rotation.y+=dt*0.00008;
    group.children.forEach(child=>{
     if(child.userData && child.userData.asteroidBelt)child.rotation.y+=dt*0.012;
     if(!child.userData || !child.userData.solarId)return;
