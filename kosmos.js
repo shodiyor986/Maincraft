@@ -298,11 +298,8 @@ const spaceScene = (() => {
  }
 
  function orientRocketTowardPlanet(id) {
-  const direction=getPlanetDirection(id);
-  shipRide.yaw=Math.atan2(direction.x,-direction.z);
-  // Pitch kosmosda vertikal o'qdan o'lchanadi; acos pastdagi sayyoralarni ham nishonga oladi.
-  shipRide.pitch=Math.acos(THREE.MathUtils.clamp(direction.y,-1,1));
-  shipRide.velocity.copy(direction).multiplyScalar(2);
+  // Avtomatik sayyoraga burilish o'chirilgan: raketa yo'nalishini faqat foydalanuvchi boshqaradi.
+  return false;
  }
 
  function beginTravel(id) {
@@ -314,15 +311,8 @@ const spaceScene = (() => {
    showMessage("Boshqa sayyorani tanlang");
    return false;
   }
-  create();
-  destinationId=id;
-  transitTimer=baseTravelTime;
-  travelStartTime=baseTravelTime;
-  shipRide.destinationId=id;
-  shipRide.travelTimer=transitTimer;
-  orientRocketTowardPlanet(id);
-  showMessage("🛰 "+PlanetSystems.definitions[id].name+" tomon yo‘l olindi");
-  return true;
+  showMessage("Raketani kerakli sayyoraga o'zingiz burib uchiring");
+  return false;
  }
 
  function findPlanetAhead() {
@@ -359,37 +349,8 @@ const spaceScene = (() => {
    });
   }
 
-  if(transitTimer>0) {
-   transitTimer-=dt;
-   shipRide.travelTimer=Math.max(0,transitTimer);
-   const progress=THREE.MathUtils.clamp(
-    (travelStartTime-transitTimer)/travelStartTime,0,1
-   );
-   if(destinationId) {
-    orientRocketTowardPlanet(destinationId);
-    shipRide.velocity.addScaledVector(getRocketForward(),12*dt);
-   }
-   group.children.forEach(child=>{
-    if(!child.userData || !child.userData.solarId)return;
-    const id=child.userData.solarId;
-    const home=planetHomePositions.get(id);
-    if(!home)return;
-    if(id===destinationId) {
-     const direction=home.clone().sub(solarCenter).normalize();
-     child.position.copy(solarCenter).add(
-      direction.multiplyScalar(THREE.MathUtils.lerp(90,12,progress))
-     );
-     child.scale.setScalar(THREE.MathUtils.lerp(1,5.5,progress));
-    } else {
-     child.scale.setScalar(1);
-    }
-   });
-   if(transitTimer<=0 && destinationId) {
-    const arriving=destinationId;
-    destinationId=null;
-    arriveAtPlanet(arriving);
-   }
-  }
+  // Avtomatik nishonga olish va yo'nalishni o'zgartiradigan tranzit o'chirilgan.
+
  }
 
  function cancelTravel() {
@@ -414,7 +375,7 @@ const spaceScene = (() => {
   return Math.max(0,Math.round(baseTravelDistance*transitTimer/baseTravelTime));
  }
 
- return {create,setVisible,beginTravel,update,cancelTravel,getPlanetDirection,getRemainingDistance,findPlanetAhead};
+ return {create,setVisible,beginTravel,update,cancelTravel,getPlanetDirection,getRemainingDistance};
 })();
 
 function arriveAtPlanet(id) {
