@@ -787,7 +787,7 @@ function closeBlockMenu(){
 
  window.__menuClosing=true;
 
- if(typeof started!=="undefined" && started && !locked){
+ if(typeof started!=="undefined" && started && !IS_TOUCH_DEVICE && !locked){
   setTimeout(()=>{
    renderer.domElement.requestPointerLock();
 
