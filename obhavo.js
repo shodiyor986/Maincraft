@@ -639,6 +639,9 @@ function updateSky(dt){
   return;
  }
 
+ [skySunMesh,skyMoonMesh,skyStars,skyCompanionMesh,skyCompanionRing,
+  skyCompanionBand1,skyCompanionBand2,skyCompanionBand3,skySecondaryMoon]
+  .forEach(object=>{if(object)object.visible=true;});
  worldTime=(worldTime+dt)%TOTAL_CYCLE;
 
  const isDay=worldTime<DAY_DURATION;
