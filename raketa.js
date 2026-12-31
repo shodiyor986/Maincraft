@@ -158,13 +158,8 @@ function updateRocket(dt) {
  const profile = PlanetSystems.getActive();
  const gravity = GRAVITY * profile.gravity;
  const forward = getRocketForward();
- if (shipRide.thrusting && shipRide.phase === "space") {
-  if (!shipRide.destinationId) {
-   const planetAhead = spaceScene.findPlanetAhead();
-   if (planetAhead) spaceScene.beginTravel(planetAhead);
-  }
- }
- if (shipRide.thrusting&&!shipRide.autoLanding) {
+ // Q faqat dvigatelni yoqadi; sayyorani avtomatik tanlash o'chirilgan.
+if (shipRide.thrusting&&!shipRide.autoLanding) {
   shipRide.velocity.addScaledVector(forward, 18 * step);
  }
  const groundBefore=getSurfaceHeight(shipRide.position.x,shipRide.position.z)+1;
@@ -207,13 +202,10 @@ function updateRocket(dt) {
 
  shipRide.ref.position.copy(shipRide.position);
  // Raketa burilganda vertikal yo'nalishlarda ham o'z o'qi atrofida aylanib ketmasin.
- const referenceUp=Math.abs(forward.y)>0.98
-  ?new THREE.Vector3(0,0,1)
-  :new THREE.Vector3(0,1,0);
- const rocketRight=new THREE.Vector3().crossVectors(forward,referenceUp).normalize();
- const rocketUp=new THREE.Vector3().crossVectors(rocketRight,forward).normalize();
- const rocketBasis=new THREE.Matrix4().makeBasis(rocketRight,forward,rocketUp);
- shipRide.ref.quaternion.setFromRotationMatrix(rocketBasis);
+ // Raketaning burilishi faqat boshqaruv yo'nalishiga mos; roll/propeller aylanishi yo'q.
+ shipRide.ref.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0), forward
+ );
  player.x = shipRide.position.x;
  player.y = shipRide.position.y;
  player.z = shipRide.position.z;
@@ -233,13 +225,7 @@ function updateRocket(dt) {
  let lookTarget=shipRide.position.clone()
   .addScaledVector(forward,2.5)
   .add(new THREE.Vector3(0,1.5,0));
- if(shipRide.phase==="space"&&shipRide.destinationId){
-  const destinationDirection=spaceScene.getPlanetDirection(shipRide.destinationId);
-  lookTarget=shipRide.position.clone()
-   .addScaledVector(destinationDirection,18)
-   .add(new THREE.Vector3(0,2,0));
- }
- camera.lookAt(lookTarget);
+camera.lookAt(lookTarget);
  updateShipHint();
 }
 
